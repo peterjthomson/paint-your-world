@@ -2,6 +2,11 @@ import * as T from 'three'
 import {
   createElement,
   TrainFront,
+  Store,
+  Mountain,
+  Earth,
+  Map as MapIcon,
+  Star,
   Volume2,
   VolumeX,
   MapPin,
@@ -23,6 +28,11 @@ export const get = <E extends HTMLElement = HTMLButtonElement>(id: string) => do
 export const game = get<HTMLCanvasElement>('game')
 export const icons = {
   train: TrainFront,
+  store: Store,
+  mountain: Mountain,
+  globe: Earth,
+  map: MapIcon,
+  star: Star,
   pin: MapPin,
   muted: VolumeX,
   sound: Volume2,
@@ -107,6 +117,10 @@ for (const [name, color] of Object.entries(colors)) {
 }
 
 export const view = { yaw: 0, pitch: 0.273, distance: 6.5 }
+export let lastLook = 0
+export function lift() {
+  return Number(keys.has('KeyE') || keys.has('PageUp')) - Number(keys.has('KeyQ') || keys.has('PageDown'))
+}
 const stick = new T.Vector2()
 const keys = new Set<string>()
 export function steering() {
@@ -138,6 +152,7 @@ export function controls(click: (x: number, y: number) => void) {
       dy = e.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 5) return
     drag.moved = true
+    lastLook = performance.now()
     view.yaw = drag.yaw + dx * 0.006
     view.pitch = T.MathUtils.clamp(drag.pitch - dy * 0.004, -0.075, 1.23)
     game.style.cursor = 'grabbing'
@@ -184,16 +199,19 @@ export function controls(click: (x: number, y: number) => void) {
       return
     }
     keys.add(e.code)
-    if (e.code === 'Space' && !get('flow').hidden) {
+    if (e.code === 'Space' && (!get('flow').hidden || !get('cruise').hidden)) {
       e.preventDefault()
-      if (!e.repeat) get('flow').click()
+      if (!e.repeat && !get('flow').hidden) get('flow').click()
       return
     }
+    if (e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
     if (e.repeat) return
+    if (/^Digit[1-7]$/.test(e.code)) (get('modes').children[Number(e.key) - 1] as HTMLButtonElement)?.click()
+    if (e.code === 'KeyC' && !get('cruise').hidden) get('cruise').click()
     if (e.code === 'KeyM') get('mapButton').click()
     if (e.code === 'KeyZ') get('undo').click()
     if (e.code === 'KeyB' || e.code === 'Escape') tool('brush')
-    if (e.code === 'KeyE') get('erase').click()
+    if (e.code === 'KeyE' && get('cruise').hidden) get('erase').click()
     if (e.code === 'KeyH') get('help').click()
   }
   window.onkeyup = (e) => keys.delete(e.code)

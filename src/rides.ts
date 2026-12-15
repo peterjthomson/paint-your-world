@@ -1,11 +1,34 @@
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { PersonWalking, Bike, Scooter, CarFront, Ship, TrainFront, Plane, Waves, createElement } from 'lucide'
-import { get, settings, tell, tool, view, steering } from './controls'
+import {
+  PersonWalking,
+  Bike,
+  Scooter,
+  CarFront,
+  Ship,
+  TrainFront,
+  Plane,
+  ArrowUp,
+  ArrowDown,
+  Waves,
+  createElement,
+} from 'lucide'
+import { get, settings, tell, tool, view, steering, lift, lastLook } from './controls'
 import { nearest, type Earth, type Street } from './earth'
 import type { Paint } from './paint'
 
 const modes = { Walk: PersonWalking, Bike, Scooter, Car: CarFront, Train: TrainFront, Boat: Ship, Plane }
+// Pitch, chase distance and focus height. Frame a stretch of the trail
+// behind the car and train, and leave space above the pilot for the horizon.
+export const framing = {
+  Walk: [0.17, 6.5, 1.86],
+  Bike: [0.22, 7.1, 1.76],
+  Scooter: [0.19, 6.6, 1.64],
+  Car: [0.265, 7.65, 1.55],
+  Train: [0.345, 10.3, 1.83],
+  Boat: [0.24, 8.6, 1.64],
+  Plane: [0.44, 9.8, 2.05],
+}
 export type Mode = keyof typeof modes
 const speed = { Walk: 3, Bike: 6, Scooter: 5, Car: 11, Train: 13, Plane: 19, Boat: 9 }
 const effect = {
@@ -102,7 +125,22 @@ function model(mode: Mode) {
       shape(box, cream, s * 2.07, 0.83, 0.21, 0.13, 0.194, 1.168)
     }
     shape(box, gold, 0, 0.87, -1.44, 2.03, 0.14, 0.71)
-    shape(box, 'paint', 0, 1.19, -1.53, 0.14, 0.86, 0.63).rotation.x = -0.31
+    shape(box, 'paint', 0, 1.19, -1.58, 0.15, 0.86, 0.66).rotation.x = -0.31
+    shape(box, cream, 0, 1.51, -1.69, 0.16, 0.08, 0.66).rotation.x = -0.31
+    for (const s of [-1, 1]) {
+      shape(ball, 'paint', s * 2.81, 0.827, 0.21, 0.32, 0.191, 1.13)
+      shape(box, red, s * 1.81, 0.914, -0.16, 1.47, 0.011, 0.025)
+      shape(box, red, s * 1.08, 0.915, -0.21, 0.02, 0.012, 0.29)
+      shape(box, 'paint', s * 0.84, 0.88, -1.44, 0.32, 0.15, 0.72)
+      shape(box, cream, s * 0.68, 0.88, -1.44, 0.07, 0.16, 0.72)
+      shape(ball, cream, s * 1.39, 0.92, 0.28, 0.49, 0.018, 0.49)
+      shape(ball, teal, s * 1.39, 0.932, 0.28, 0.34, 0.018, 0.34)
+      shape(ball, cream, s * 1.39, 0.943, 0.28, 0.14, 0.018, 0.14)
+      shape(wheel, dark, s * 0.67, 0.29, 0.39, 0.19, 0.53, 0.53)
+      shape(wheel, gold, s * 0.67, 0.29, 0.39, 0.2, 0.22, 0.22)
+      shape(box, dark, s * 0.53, 0.5, 0.39, 0.086, 0.63, 0.11).rotation.z = s * 0.54
+    }
+    shape(ball, cream, 0, 0.96, -0.96, 1.11, 1.15, 0.2)
     shape(ball, cream, 0, 0.94, 1.44, 0.91, 0.94, 0.73)
     shape(ball, gold, 0, 0.94, 1.89, 0.38, 0.38, 0.39)
     propeller.position.set(0, 0.94, 1.86)
@@ -144,7 +182,25 @@ export class Rides {
   private direction = 1
   private railway = false
   private heading = 0
-  private altitude = 10
+  altitude = 0
+  velocity = 0
+  private aimHeight = 12
+  private bank = 0
+  private climb = 0
+  get cruising() {
+    return this.mode === 'Plane' && this.aimHeight > 32
+  }
+  get canSpray() {
+    return this.mode !== 'Plane' || (!this.cruising && this.altitude < 38)
+  }
+  private setHeight(height: number) {
+    const was = this.cruising
+    this.aimHeight = T.MathUtils.clamp(height, 10, 320)
+    if (was !== this.cruising) {
+      view.pitch = this.cruising ? 0.19 : framing.Plane[0]
+      this.refresh()
+    }
+  }
   private rails = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), 96)
   private railLines = new T.InstancedMesh(
     new T.BoxGeometry(),
@@ -189,6 +245,11 @@ export class Rides {
       get('modes').append(button)
     }
     get('toggleRide').onclick = () => get('transport').classList.toggle('expanded')
+    get('cruise').onclick = () => {
+      if (this.mode !== 'Plane') return
+      this.setHeight(this.cruising ? 12 : 155)
+      tell(this.cruising ? 'Flying high · E to climb, Q to descend' : 'Coming down for a paint run')
+    }
     get('flow').onclick = () => {
       this.painting = !(this.painting && settings.tool === 'brush')
       if (this.painting) tool('brush')
@@ -205,8 +266,13 @@ export class Rides {
   private refresh() {
     for (const [name, button] of this.buttons) button.setAttribute('aria-pressed', String(this.mode === name))
     get('toggleRide').replaceChildren(createElement(modes[this.mode]), this.mode)
-    get('flow').hidden = this.mode === 'Walk'
-    const active = this.painting && settings.tool === 'brush'
+    get('flow').hidden = this.mode === 'Walk' || !this.canSpray
+    get('cruise').hidden = this.mode !== 'Plane'
+    get('cruise').replaceChildren(
+      createElement(this.cruising ? ArrowDown : ArrowUp),
+      this.cruising ? 'Paint run' : 'Fly high',
+    )
+    const active = this.painting && settings.tool === 'brush' && this.canSpray
     get('flow').replaceChildren(createElement(Waves), effect[this.mode] + (active ? ' on' : ' off'))
     get('flow').setAttribute('aria-pressed', String(active))
   }
@@ -214,8 +280,8 @@ export class Rides {
     if (!this.world) return
     const p = this.p
     if (this.mode === 'Plane' && name !== 'Plane' && this.world.blocked(new T.Vector2(p.x, p.z))) {
-      const { point, road } = nearest(new T.Vector2(p.x, p.z), this.world.streets)
-      if (!road || this.world.blocked(point)) {
+      const point = this.world.landing(new T.Vector2(p.x, p.z))
+      if (this.world.blocked(point)) {
         tell('Fly over an open spot to land')
         return
       }
@@ -224,7 +290,11 @@ export class Rides {
     }
     this.paint.stopTrail()
     this.mode = name
-    this.altitude = 10
+    this.velocity = 0
+    this.aimHeight = 12
+    this.altitude = name === 'Plane' ? 12 : 0
+    this.climb = this.bank = 0
+    this.player.rotation.set(0, this.player.rotation.y, 0, 'YXZ')
     this.track = undefined
     this.rails.count = 0
     this.railLines.count = 0
@@ -241,15 +311,9 @@ export class Rides {
       { Walk: 0, Bike: 0.5, Scooter: 0.24, Car: 0.69, Train: 1.12, Boat: 0.64, Plane: 1.04 }[name],
       name === 'Train' ? -0.65 : name === 'Bike' ? -0.17 : 0,
     )
-    p.y = (this.world.floor(p.x, p.z) ?? p.y) + (name === 'Plane' ? 10 : 0)
-    view.pitch = walking ? 0.17 : name === 'Plane' ? 0.82 : 0.4
-    view.distance = walking
-      ? 6.5
-      : name === 'Plane'
-        ? Math.max(11, 6.8 / Math.min(1, innerWidth / innerHeight))
-        : name === 'Train'
-          ? 10.4
-          : 9
+    p.y = (this.world.floor(p.x, p.z) ?? p.y) + this.altitude
+    view.pitch = framing[name][0]
+    view.distance = framing[name][1]
     this.heading = view.yaw
     if (!walking) {
       if (!this.vehicles.has(name)) {
@@ -267,10 +331,21 @@ export class Rides {
             start,
             this.world.streets.filter((s) => !s.path),
           )
-      if (path.road && (name === 'Train' ? path.distance < 90 : path.distance < 5)) {
+      if (
+        path.road &&
+        name !== 'Plane' &&
+        name !== 'Boat' &&
+        (name === 'Train' ? path.distance < 90 : path.distance < (name === 'Car' ? 18 : 5))
+      ) {
         const dir = tangent(path.road)
         this.direction = dir.dot(new T.Vector2(-Math.sin(view.yaw), -Math.cos(view.yaw))) >= 0 ? 1 : -1
         this.heading = yawFor(dir.multiplyScalar(this.direction))
+        if (name === 'Car') {
+          const lane = path.point
+            .clone()
+            .addScaledVector(new T.Vector2(dir.y, -dir.x), path.road.width * 0.22)
+          if (!this.world.blocked(lane)) p.set(lane.x, this.world.floor(lane.x, lane.y) ?? p.y, lane.y)
+        }
         if (name === 'Train') {
           this.track = path.road
           p.set(path.point.x, this.world.floor(path.point.x, path.point.y) ?? p.y, path.point.y)
@@ -286,7 +361,9 @@ export class Rides {
             : this.track
               ? 'Magic rails follow the street'
               : 'Magic rails · Steer with A and D'
-          : effect[name] + ' · Space turns paint on or off'
+          : name === 'Plane'
+            ? 'C to fly high · E to climb · Q to descend'
+            : effect[name] + ' · Space turns paint on or off'
       tell(message, 3000)
     }
     this.refresh()
@@ -388,6 +465,10 @@ export class Rides {
       plane = mode === 'Plane'
     if (!train || !this.track) this.heading -= input.x * dt * (plane ? 1.25 : 1.9)
     view.yaw -= input.x * dt * (plane ? 1.25 : 1.9)
+    if (input.y && !(train && this.track) && performance.now() - lastLook > 1400) {
+      const offset = this.heading - view.yaw
+      view.yaw += Math.atan2(Math.sin(offset), Math.cos(offset)) * (1 - Math.exp(-3.8 * dt))
+    }
     const distance = -input.y * speed[mode] * dt
     const next =
       train && this.track
@@ -399,25 +480,34 @@ export class Rides {
       ground !== undefined &&
       (plane || train || !world.blocked(next)) &&
       Math.hypot(next.x - p.x, next.y - p.z) > 0.0001
+    this.velocity = moving ? Math.abs(input.y) * speed[mode] : 0
     if (moving) p.set(next.x, ground!, next.y)
     if (plane) {
+      const vertical = lift()
+      if (vertical) this.setHeight(this.aimHeight + vertical * dt * 46)
       const height = world.obstacle(next)?.height ?? 0
       const step = new T.Vector2(-Math.sin(this.heading), -Math.cos(this.heading)).multiplyScalar(
         Math.sign(distance),
       )
-      let target = Math.max(10, height + 4)
-      for (let i = 2; i <= 18; i += 2) {
+      let target = Math.max(this.aimHeight, height + 4)
+      for (let i = 2; i <= 18 && this.altitude < 60; i += 2) {
         const roof = world.obstacle(next.clone().addScaledVector(step, i))
         if (roof) target = Math.max(target, (roof.height + 6) * (1 - i / 24))
       }
-      this.altitude = Math.max(height + 3, T.MathUtils.damp(this.altitude, target, 6, dt))
+      const climb = T.MathUtils.clamp((target - this.altitude) * 3, -58, 58)
+      this.altitude = Math.max(height + 3, this.altitude + climb * dt)
+      this.bank = T.MathUtils.damp(this.bank, input.x * 0.52, 5, dt)
+      this.climb = T.MathUtils.damp(this.climb, -climb * 0.0037, 4, dt)
+      this.player.rotation.z = this.bank
+      this.player.rotation.x = this.climb
       p.y = (ground ?? world.floor(p.x, p.z) ?? 0) + this.altitude + Math.sin(time * 2) * 0.19
       this.vehicles.get(mode)!.propeller.rotation.z = time * 23
     }
     this.player.rotation.y = this.heading + Math.PI
     paintwork.color.set(settings.color)
-    const active = this.painting && settings.tool === 'brush'
-    if (get('flow').getAttribute('aria-pressed') !== String(active)) this.refresh()
+    const active = this.painting && settings.tool === 'brush' && this.canSpray
+    if (get('flow').getAttribute('aria-pressed') !== String(active) || get('flow').hidden === this.canSpray)
+      this.refresh()
     if (train) this.tracks(time, active)
     if (active && moving) this.paint.drive(mode, this.heading, dt)
     else this.paint.stopTrail()

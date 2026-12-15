@@ -5,9 +5,8 @@ import {
   Water,
   Map as Terrain,
   Utils,
-  VectorTiles,
-  ElevationSource,
-  decodeTerrarium,
+  type RoadFeature,
+  type TileContext,
   readBuildings,
   readRoads,
   readWater,
@@ -16,6 +15,9 @@ import {
   type TileRequest,
 } from 'three-map-terrain'
 import { facade, lawn, paving, trackBed } from './art'
+import { altitude, elevation, vector } from './tiles'
+import { Neighbours } from './neighbours'
+import { Horizon } from './horizon'
 import { landscape } from './landscape'
 
 export type Point = { lat: number; lon: number }
@@ -28,20 +30,29 @@ export const home: Place = {
 }
 const zoom = 16
 const noLoad = { loadTile: false }
-const localTile = (x: number, y: number) => x === 16147 && y === 9997
-const local = new VectorTiles({ url: '/data/devonport.pbf' })
-const online = new VectorTiles({ api: 'openfreemap' })
-const heights = new ElevationSource({
-  url: (z, x, y) =>
-    localTile(x, y) && z === 14
-      ? '/data/devonport.png'
-      : `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`,
-})
-
 async function features(x: number, y: number) {
-  const tile = { x, y, z: 14, signal: AbortSignal.timeout(15000) }
-  const data = await (localTile(x, y) ? local : online).load(tile)
+  const tile = { x, y, z: 14 }
+  const data = await vector(14, x, y)
+  const poi = data?.layer('poi')
+  const shops =
+    poi?.features.flatMap((f) => {
+      const category = String(f.properties.class)
+      const label: House['shop'] =
+        category === 'library' || f.properties.subclass === 'books'
+          ? 'books'
+          : category === 'shop' || category === 'grocery'
+            ? 'market'
+            : ['cafe', 'restaurant', 'fast_food', 'bakery', 'ice_cream'].includes(category)
+              ? 'cafe'
+              : undefined
+      if (!label || f.type !== 1) return []
+      const [u, v] = f.geometry[0]
+      return [
+        { label, lon: Utils.tile2lon(x + u / poi.extent, 14), lat: Utils.tile2lat(y + v / poi.extent, 14) },
+      ]
+    }) ?? []
   return {
+    shops,
     buildings: data ? readBuildings(data, tile) : [],
     roads: data ? readRoads(data, tile) : [],
     water: data ? readWater(data, tile) : [],
@@ -64,6 +75,55 @@ function getTile(x: number, y: number) {
   return featureCache.get(id)!
 }
 
+const isPath = (f: RoadFeature) => f.kind === 'path' || f.kind === 'track' || f.kind === 'service'
+function footpaths(ctx: TileContext<RoadFeature>) {
+  const color = new T.Color('white')
+  for (const { features, rect: clip } of ctx.sources)
+    for (const f of features) {
+      if (f.tunnel || f.bridge || ['rail', 'motorway', 'trunk'].includes(f.kind)) continue
+      const width = f.width ?? ROAD_WIDTHS[f.kind]
+      const lines = f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates
+      ctx.feature(f, () => {
+        for (const line of lines) {
+          const points = line.flatMap((p) => ctx.toLocal(p))
+          if (isPath(f)) {
+            ctx.drapeLine('walk', points, width, { color, clip })
+            continue
+          }
+          ctx.drapeLine('walk', points, width + 0.32, { color, clip })
+          // A zebra crossing near the start of long neighbourhood blocks.
+          for (let i = 2; i < points.length; i += 2) {
+            const x = points[i - 2],
+              y = points[i - 1],
+              dx = points[i] - x,
+              dy = points[i + 1] - y
+            const d = Math.hypot(dx, dy)
+            if (d < 0.1) continue
+            for (const side of [-1, 1]) {
+              const offset = side * (width / 2 + 2.16)
+              const a = x - (dy * offset) / d,
+                b = y + (dx * offset) / d
+              ctx.drapeLine('walk', [a, b, a + dx, b + dy], 1.74, { color, clip })
+            }
+            if (d < 42) continue
+            const px = x + (dx * 9) / d,
+              py = y + (dy * 9) / d
+            for (let j = -width / 2 + 0.44; j < width / 2 - 0.16; j += 0.79) {
+              const a = px - (dy * j) / d,
+                b = py + (dx * j) / d
+              ctx.drapeLine(
+                'crossing',
+                [a - (1.38 * dx) / d, b - (1.38 * dy) / d, a + (1.38 * dx) / d, b + (1.38 * dy) / d],
+                0.42,
+                { color, clip, caps: false },
+              )
+            }
+          }
+        }
+      })
+    }
+}
+
 export interface Street {
   a: T.Vector2
   b: T.Vector2
@@ -80,6 +140,7 @@ export interface House {
   depth: number
   height: number
   small: boolean
+  shop?: 'cafe' | 'market' | 'books'
 }
 export function nearest(p: T.Vector2, roads: Street[]) {
   let distance = Infinity,
@@ -152,11 +213,15 @@ function contains(poly: T.Vector2[], p: T.Vector2) {
 
 export class Earth {
   group = new T.Group()
+  horizon = new Horizon()
+  neighbours = new Neighbours()
   map: Terrain
   streets: Street[] = []
   tracks: Street[] = []
   houses: House[] = []
   private water: T.Vector2[][] = []
+  hiddenTrees = new Set<string>()
+  clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
   private mats: T.Material[] = []
   private maps: T.Texture[] = []
@@ -169,15 +234,28 @@ export class Earth {
   constructor(public place: Place) {
     this.width = Utils.tileWidth(place.lat, zoom)
     const grass = lawn(this.width),
-      roadMap = paving(),
+      roadMap = paving(true),
+      stone = paving(),
       windows = facade()
     const sleepers = trackBed()
-    this.maps = [grass, roadMap, windows, sleepers]
+    this.maps = [grass, stone, roadMap, windows, sleepers]
     const street = new T.MeshLambertMaterial({
       map: roadMap,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -5,
+    })
+    const path = new T.MeshLambertMaterial({
+      map: stone,
+      polygonOffset: true,
+      polygonOffsetFactor: -0.5,
+      polygonOffsetUnits: -2,
+    })
+    const stripe = new T.MeshLambertMaterial({
+      color: 0xfff8de,
+      polygonOffset: true,
+      polygonOffsetFactor: -1.45,
+      polygonOffsetUnits: -8,
     })
     const rail = new T.MeshLambertMaterial({
       map: sleepers,
@@ -187,15 +265,14 @@ export class Earth {
     })
     const wall = new T.MeshLambertMaterial({ map: windows })
     const roof = new T.MeshLambertMaterial({ color: 0x8c7173 })
-    this.mats = [street, rail, wall, roof]
+    this.mats = [path, stripe, street, rail, wall, roof]
     this.map = new Terrain({
       location: place,
       options: { zoom, nTiles: 1, zScale: 1, tileSegments: 64, tileSize: this.width },
       elevation: {
         maxZoom: 14,
-        load: (tile) =>
-          heights.load({ ...tile, signal: AbortSignal.any([tile.signal, AbortSignal.timeout(15000)]) }),
-        encoding: (r, g, b) => decodeTerrarium(r, g, b) * 0.52,
+        load: ({ x, y, z }) => elevation(z, x, y),
+        encoding: altitude,
       },
       material: { lights: true, fog: true, create: () => new T.MeshLambertMaterial({ map: grass }) },
     })
@@ -205,13 +282,26 @@ export class Earth {
     this.roads = this.map.addLayer(
       new Roads({
         source: { maxZoom: 14, load: async (req) => (await tile(req)).roads },
-        material: (part) => (part === 'rails' ? rail : part === 'lines' ? undefined : street),
+        material: (part) =>
+          part === 'walk'
+            ? path
+            : part === 'crossing'
+              ? stripe
+              : part === 'rails'
+                ? rail
+                : part === 'lines'
+                  ? undefined
+                  : street,
+        build: (ctx, draw) => {
+          footpaths(ctx)
+          draw(ctx.allFeatures.filter((f) => f.bridge || !isPath(f)))
+        },
       }),
     )
     this.map.addLayer(
       new Water({
         source: { maxZoom: 14, load: async (req) => (await tile(req)).water },
-        material: { color: 0x52cdd8 },
+        material: { color: 0x47a9c4 },
       }),
     )
     this.map.addLayer(
@@ -272,11 +362,14 @@ export class Earth {
     const p = this.project(this.place)
     const { point, road, distance } = nearest(p, this.streets)
     if (!saved && road && distance < 80 && !this.blocked(point)) return point
+    return this.landing(p)
+  }
+  landing(p: T.Vector2) {
     if (!this.blocked(p)) return p
     for (let r = 1; r <= 100; r++)
       for (let a = 0; a < 6.28; a += 0.31) {
         const alt = p.clone().add(new T.Vector2(Math.cos(a) * r, Math.sin(a) * r))
-        if (!this.blocked(alt)) return alt
+        if (!this.blocked(alt) && this.ground(alt.x, alt.y) !== undefined) return alt
       }
     return p
   }
@@ -301,7 +394,7 @@ export class Earth {
               a,
               b,
               width: f.width ?? ROAD_WIDTHS[f.kind],
-              path: f.kind === 'path' || f.kind === 'track',
+              path: isPath(f),
             })
           }
       }
@@ -320,6 +413,13 @@ export class Earth {
         const near = points.some(local)
         if (near || new T.Box2().setFromPoints(points).distanceToPoint(at) < 200)
           houses.push(describe(f, points, main))
+      }
+    for (const tile of data)
+      for (const shop of tile.shops) {
+        const p = this.project(shop)
+        if (at.distanceTo(p) > 128) continue
+        const house = houses.find((h) => h.bounds.containsPoint(p) && contains(h.points, p))
+        if (house && !house.shop) house.shop = shop.label
       }
     this.water = water.filter((poly) => new T.Box2().setFromPoints(poly).distanceToPoint(at) < 200)
     this.tracks = tracks
@@ -364,9 +464,13 @@ export class Earth {
       }
     })
     this.clearDecor()
-    this.decor.add(...landscape(this, at))
+    const { meshes, clearSight } = landscape(this, at)
+    this.clearSight = clearSight
+    this.decor.add(...meshes)
     this.group.updateMatrixWorld(true)
     this.anchor.copy(at)
+    this.horizon.update(this, at)
+    this.neighbours.routes(this, at)
   }
   stream(p: T.Vector3, refresh: () => void, failed: () => void) {
     const at = new T.Vector2(p.x, p.z)
@@ -391,9 +495,13 @@ export class Earth {
       if (o instanceof T.InstancedMesh) o.dispose()
     })
     this.decor.clear()
+    this.hiddenTrees.clear()
+    this.clearSight = undefined
   }
   dispose() {
     this.disposed = true
+    this.horizon.dispose()
+    this.neighbours.dispose()
     this.group.removeFromParent()
     this.clearDecor()
     this.map.clean()

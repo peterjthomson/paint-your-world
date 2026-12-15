@@ -5,10 +5,12 @@ import type { Mode } from './rides'
 import { atlas, trailStyle } from './patterns'
 import { get, settings, tell, tool } from './controls'
 import { read, save } from './storage'
+import { relief } from './tiles'
 import type { Earth, Point } from './earth'
 
 type Mark = Point & {
   y: number
+  relief?: number
   normal: number[]
   rotation: number
   color: string
@@ -76,9 +78,16 @@ function nearby(mesh: T.Mesh, position: T.Vector3, size: number) {
   return proxy
 }
 
-function project(earth: Earth, mark: Mark) {
+function markPosition(earth: Earth, mark: Mark) {
   const { x, y: z } = earth.project(mark)
-  const center = new T.Vector3(x, mark.y, z)
+  // V1 stored absolute heights on the softer terrain. Rebase those marks
+  // locally without rewriting the saved artwork or requiring a migration.
+  const shift = mark.relief === relief ? 0 : (earth.ground(x, z) ?? 0) * (1 - (mark.relief ?? 0.52) / relief)
+  return new T.Vector3(x, mark.y + shift, z)
+}
+
+function project(earth: Earth, mark: Mark) {
+  const center = markPosition(earth, mark)
   const normal = new T.Vector3().fromArray(mark.normal)
   const turn = new T.Quaternion().setFromAxisAngle(normal, mark.rotation)
   const align = new T.Quaternion().setFromUnitVectors(forward, normal)
@@ -164,9 +173,9 @@ export class Paint {
     scene.add(this.mesh, this.sparks)
     get('undo').onclick = () => this.undo()
   }
-  private position(mark: Mark) {
-    const { x, y } = this.earth.project(mark)
-    return new T.Vector3(x, mark.y, y)
+  private nearby(mark: Mark) {
+    const p = this.earth.project(mark)
+    return (p.x - this.player.x) ** 2 + (p.y - this.player.z) ** 2 < 125 ** 2
   }
   bind(earth: Earth) {
     if (this.earth !== earth) {
@@ -178,12 +187,26 @@ export class Paint {
     this.cached.clear()
     this.rebuild()
   }
+  private masked = new Set<string>()
+  syncTrees() {
+    // Do not leave paint hanging in the air when a tree moves out of view.
+    if (
+      [...this.masked].some((id) => !this.earth.hiddenTrees.has(id)) ||
+      this.marks.some((mark) => this.earth.hiddenTrees.has(mark.owner) && !this.masked.has(mark.owner))
+    )
+      this.rebuild()
+  }
   private rebuild() {
+    this.masked.clear()
     const pos: number[] = [],
       uv: number[] = [],
       color: number[] = []
     for (const mark of this.marks) {
-      if (this.position(mark).distanceTo(this.player) > 125) continue
+      if (!this.nearby(mark)) continue
+      if (this.earth.hiddenTrees.has(mark.owner)) {
+        this.masked.add(mark.owner)
+        continue
+      }
       if (this.casts.some((c) => c.mark === mark && c.age < 0.32)) continue
       if (!this.cached.has(mark)) this.cached.set(mark, project(this.earth, mark))
       const data = this.cached.get(mark)!
@@ -197,8 +220,7 @@ export class Paint {
     geometry.setAttribute('color', new T.Float32BufferAttribute(color, 3))
     this.mesh.geometry.dispose()
     this.mesh.geometry = geometry
-    get('undo').disabled =
-      !this.history.length && !this.marks.some((m) => this.position(m).distanceTo(this.player) < 125)
+    get('undo').disabled = !this.history.length && !this.marks.some((m) => this.nearby(m))
   }
   private undo() {
     if (!this.earth) return
@@ -211,7 +233,7 @@ export class Paint {
       }
       for (const { index, mark } of action.removed) this.marks.splice(index, 0, mark)
     } else {
-      const last = this.marks.findLastIndex((mark) => this.position(mark).distanceTo(this.player) < 125)
+      const last = this.marks.findLastIndex((mark) => this.nearby(mark))
       if (last < 0) return
       this.marks.splice(last, 1)
     }
@@ -239,6 +261,7 @@ export class Paint {
       }
       this.trail.push(mark)
     } else this.history.push({ added: [mark], removed: [] })
+    mark.relief = relief
     this.marks.push(mark)
   }
   drive(mode: Mode, heading: number, dt: number) {
@@ -310,7 +333,7 @@ export class Paint {
     const owner = ownerOf(this.earth, hit)
     if (settings.tool !== 'brush') {
       const matches = this.marks
-        .map((mark, index) => ({ index, mark, d: this.position(mark).distanceTo(hit.point) }))
+        .map((mark, index) => ({ index, mark, d: markPosition(this.earth, mark).distanceTo(hit.point) }))
         .filter(({ mark, d }) =>
           settings.tool === 'restore'
             ? (mark.owner === owner || (mark.owner === 'roads/trail' && d < mark.size)) && d < 150
