@@ -1,0 +1,204 @@
+import * as T from 'three'
+import {
+  createElement,
+  TrainFront,
+  Volume2,
+  VolumeX,
+  MapPin,
+  Undo2,
+  Eraser,
+  ChevronUp,
+  MousePointerClick,
+  Mouse,
+  Check,
+  X,
+  Search,
+  House,
+  LocateFixed,
+  ArrowRight,
+  BrushCleaning,
+} from 'lucide'
+
+export const get = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E
+export const game = get<HTMLCanvasElement>('game')
+export const icons = {
+  train: TrainFront,
+  pin: MapPin,
+  muted: VolumeX,
+  sound: Volume2,
+  undo: Undo2,
+  eraser: Eraser,
+  up: ChevronUp,
+  click: MousePointerClick,
+  mouse: Mouse,
+  check: Check,
+  close: X,
+  search: Search,
+  home: House,
+  here: LocateFixed,
+  go: ArrowRight,
+  clean: BrushCleaning,
+}
+for (const element of document.querySelectorAll<HTMLElement>('[data-icon]')) {
+  element.replaceWith(createElement(icons[element.dataset.icon as keyof typeof icons]))
+}
+
+const colors = {
+  Coral: '#ff5656',
+  Tangerine: '#ff9129',
+  Sunshine: '#ffcf23',
+  Mint: '#2dcc88',
+  Ocean: '#30adfa',
+  Grape: '#9b6bf6',
+  Berry: '#f562b0',
+}
+export const settings = { color: colors.Coral, pattern: 0, size: 3.5, tool: 'brush', sound: false }
+
+let timer: number
+export function tell(message: string, ms = 2600) {
+  clearTimeout(timer)
+  get('notice').textContent = message
+  if (ms) timer = window.setTimeout(() => (get('notice').textContent = ''), ms)
+}
+export function tool(selected: string) {
+  settings.tool = selected
+  get('brush').setAttribute('aria-pressed', String(selected === 'brush'))
+  get('erase').setAttribute('aria-pressed', String(selected !== 'brush'))
+  get('action').textContent =
+    selected === 'brush' ? 'Click to paint' : selected === 'erase' ? 'Click to erase' : 'Click to clean'
+  get('options').hidden = true
+  get('pattern').setAttribute('aria-expanded', 'false')
+}
+get('brush').onclick = () => tool('brush')
+get('erase').onclick = () => tool(settings.tool === 'erase' ? 'brush' : 'erase')
+get('restore').onclick = () => {
+  tool('restore')
+  tell('Tap an object to clean it')
+}
+get('pattern').onclick = () => {
+  const menu = get('options')
+  menu.hidden = !menu.hidden
+  get('pattern').setAttribute('aria-expanded', String(!menu.hidden))
+}
+get('sound').onclick = () => {
+  settings.sound = !settings.sound
+  get('sound').replaceChildren(createElement(settings.sound ? Volume2 : VolumeX))
+  get('sound').title = settings.sound ? 'Turn sound off' : 'Turn sound on'
+  get('sound').setAttribute('aria-label', get('sound').title)
+}
+get('help').onclick = () => get<HTMLDialogElement>('guide').showModal()
+for (const b of document.querySelectorAll<HTMLButtonElement>('.close,#play'))
+  b.onclick = () => b.closest('dialog')!.close()
+for (const [name, color] of Object.entries(colors)) {
+  const button = document.createElement('button')
+  button.className = 'swatch'
+  button.title = name
+  button.setAttribute('aria-label', name)
+  button.setAttribute('aria-pressed', String(color === settings.color))
+  button.style.setProperty('--color', color)
+  button.append(createElement(Check))
+  button.onclick = () => {
+    settings.color = color
+    tool('brush')
+    for (const b of get('palette').children) b.setAttribute('aria-pressed', String(b === button))
+    get('palette').dispatchEvent(new Event('change'))
+  }
+  get('palette').append(button)
+}
+
+export const view = { yaw: 0, pitch: 0.273, distance: 6.5 }
+const stick = new T.Vector2()
+const keys = new Set<string>()
+export function steering() {
+  const pressed = (...codes: string[]) => Number(codes.some((c) => keys.has(c)))
+  const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + stick.x
+  const z = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') + stick.y
+  return new T.Vector2(x, z).clampLength(0, 1)
+}
+export function movement() {
+  const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.4 : 3.15
+  return steering().rotateAround(new T.Vector2(), -view.yaw).multiplyScalar(speed)
+}
+export function controls(click: (x: number, y: number) => void) {
+  let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | undefined
+  game.onpointerdown = (e) => {
+    get('transport').classList.remove('expanded')
+    if (!get('options').hidden) {
+      tool(settings.tool)
+      return
+    }
+    if (drag) return
+    game.setPointerCapture(e.pointerId)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, moved: false }
+  }
+  game.oncontextmenu = (e) => e.preventDefault()
+  game.onpointermove = (e) => {
+    if (drag?.id !== e.pointerId) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return
+    drag.moved = true
+    view.yaw = drag.yaw + dx * 0.006
+    view.pitch = T.MathUtils.clamp(drag.pitch - dy * 0.004, -0.075, 1.23)
+    game.style.cursor = 'grabbing'
+  }
+  game.onpointerup = (e) => {
+    if (drag?.id === e.pointerId && !drag.moved && e.button === 0) click(e.clientX, e.clientY)
+    drag = undefined
+    game.style.cursor = ''
+  }
+  game.onpointercancel = () => (drag = undefined)
+  game.onwheel = (e) => {
+    view.distance = T.MathUtils.clamp(view.distance + e.deltaY * 0.005, 3.8, 17)
+  }
+  const touch = get('touch')
+  touch.onpointerdown = (e) => {
+    touch.setPointerCapture(e.pointerId)
+    position(e)
+  }
+  function position(e: PointerEvent) {
+    const b = touch.getBoundingClientRect()
+    stick
+      .set(e.clientX - b.x - b.width / 2, e.clientY - b.y - b.height / 2)
+      .divideScalar(32)
+      .clampLength(0, 1)
+    touch.firstElementChild!.setAttribute(
+      'style',
+      `transform: translate(${stick.x * 26}px,${stick.y * 26}px)`,
+    )
+  }
+  touch.onpointermove = (e) => {
+    if (touch.hasPointerCapture(e.pointerId)) position(e)
+  }
+  touch.onlostpointercapture = () => {
+    stick.set(0, 0)
+    touch.firstElementChild!.removeAttribute('style')
+  }
+  window.onkeydown = (e) => {
+    if (document.querySelector('dialog[open]')) return
+    if (e.metaKey || e.ctrlKey || e.altKey) {
+      if (e.code === 'KeyZ') {
+        e.preventDefault()
+        get('undo').click()
+      }
+      return
+    }
+    keys.add(e.code)
+    if (e.code === 'Space' && !get('flow').hidden) {
+      e.preventDefault()
+      if (!e.repeat) get('flow').click()
+      return
+    }
+    if (e.repeat) return
+    if (e.code === 'KeyM') get('mapButton').click()
+    if (e.code === 'KeyZ') get('undo').click()
+    if (e.code === 'KeyB' || e.code === 'Escape') tool('brush')
+    if (e.code === 'KeyE') get('erase').click()
+    if (e.code === 'KeyH') get('help').click()
+  }
+  window.onkeyup = (e) => keys.delete(e.code)
+  window.onblur = () => {
+    keys.clear()
+    drag = undefined
+  }
+}
