@@ -8,7 +8,7 @@
     <title>Create &amp; Explore by Fox</title>
   </head>
   <body>
-    <canvas id="game" aria-label="Explore and paint the world as a fox"></canvas>
+    <canvas id="game" aria-label="Explore the world, choose an animal and decorate your home"></canvas>
     <header>
       <button class="panel location" id="place" title="Open map">
         <img src="/fox.svg" alt="" />
@@ -64,11 +64,22 @@
       <button id="toggleRide" class="panel" aria-label="Choose transport"></button>
       <div id="modes" class="panel"></div>
     </section>
+    <section id="lifeDock" aria-label="My things">
+      <button id="me" class="panel"><i data-icon="me"></i>Me</button>
+      <button id="myHome" class="panel"><i data-icon="home"></i>Home</button>
+      <button id="shop" class="panel"><i data-icon="shop"></i>Shop</button>
+      <button id="wallet" class="panel" title="Starbucks · Walk 25 m for 10 more">
+        <span class="coin">★</span><b></b>
+      </button>
+    </section>
+    <button id="doorAction" class="panel" hidden></button>
+    <section id="studio" hidden>
+      <div id="drawer" class="panel" hidden></div>
+      <div id="roomTitle" class="panel" hidden></div>
+      <div id="roomActions" class="panel" hidden></div>
+    </section>
     <footer>
       <section class="panel" id="tools" aria-label="Painting tools">
-        <button id="brush" title="Magic paintbrush (B)" aria-label="Magic paintbrush" aria-pressed="true">
-          <img src="/brush.svg" alt="" />
-        </button>
         <div id="palette" aria-label="Colours"></div>
         <div class="divider"></div>
         <button id="pattern" title="Patterns and size" aria-label="Patterns and size" aria-expanded="false">
@@ -81,13 +92,13 @@
       </section>
       <section id="options" class="panel" hidden>
         <div id="patterns"></div>
-        <div id="sizes"><b>Brush size</b></div>
+        <div id="sizes"><b>Trail size</b></div>
         <button id="restore"><i data-icon="clean"></i> Clean a whole object</button>
       </section>
       <div id="tips">
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span
         ><span><i data-icon="mouse"></i>Drag to look</span
-        ><span><i data-icon="click"></i><span id="action">Click to paint</span></span>
+        ><span><i data-icon="click"></i><span id="action">Tap a cottage</span></span>
       </div>
     </footer>
     <aside>
@@ -110,10 +121,13 @@
       <h2>Create &amp; Explore by Fox</h2>
       <p>Walk with the arrow keys, WASD or the touch stick. Hold Shift to run.</p>
       <p>Drag to look around. Scroll to zoom. Open <b>Map</b> to find a place and travel there.</p>
-      <p>Pick a colour, then tap a wall, road or tree. Tap the splat to change your pattern and size.</p>
+      <p>
+        Tap <b>Me</b> to choose your animal and outfit. Use <b>Home</b> to design your cottage or go inside.
+        Tap a neighbour’s cottage to peek through the window.
+      </p>
       <p>
         Choose a ride. W and S move, A and D steer or look around on the train. Press Space or tap the trail
-        button to turn vehicle paint on or off.
+        button to turn vehicle paint on or off. Choose trail colours below and undo with Z.
       </p>
       <p>On the globe, drag to rotate and tap to open the street map. Star a place to save it here.</p>
       <p>
@@ -125,7 +139,14 @@
         a turn until it glows gold. Release for a burst of speed.
       </p>
       <p>Choose Harbour on the map for a jet ski ride. Tap the sun or press L to change the light.</p>
-      <p>Use the eraser to lift a splash, or undo with Z. Your fox and paint are saved in this browser.</p>
+      <p>
+        Walk 25 metres outside to earn 10 star coins called Starbucks. Spend them in the <b>Shop</b>. Your
+        things are saved in this browser.
+      </p>
+      <p>
+        In your room, tap the sofa to sit or the wardrobe to change. Choose <b>Decorate</b>, pick an item and
+        tap the floor. Turn it, place it or put it away.
+      </p>
       <button class="primary" id="play">Let's play</button>
     </dialog>
     <dialog id="atlas">

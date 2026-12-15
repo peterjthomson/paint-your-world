@@ -19,6 +19,8 @@ import { facade, lawn, paving, trackBed } from './art'
 import { altitude, elevation, vector } from './tiles'
 import { Neighbours } from './neighbours'
 import { Horizon } from './horizon'
+import { life, keep } from './life'
+import { flagstones } from './garden'
 import { landscape } from './landscape'
 
 export type Point = { lat: number; lon: number }
@@ -98,6 +100,7 @@ function footpaths(ctx: TileContext<RoadFeature>) {
             continue
           }
           ctx.drapeLine('walk', points, width + 0.32, { color, clip })
+          if (f.kind === 'minor') ctx.drapeLine('setts', points, width, { color, clip })
           // A zebra crossing near the start of long neighbourhood blocks.
           for (let i = 2; i < points.length; i += 2) {
             const x = points[i - 2],
@@ -112,7 +115,7 @@ function footpaths(ctx: TileContext<RoadFeature>) {
                 b = y + (dx * offset) / d
               ctx.drapeLine('walk', [a, b, a + dx, b + dy], 1.74, { color, clip })
             }
-            if (d < 42) continue
+            if (d < 42 || f.kind === 'minor') continue
             const px = x + (dx * 9) / d,
               py = y + (dy * 9) / d
             for (let j = -width / 2 + 0.44; j < width / 2 - 0.16; j += 0.79) {
@@ -232,6 +235,26 @@ export class Earth {
   hiddenTrees = new Set<string>()
   clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
+  refreshHome() {
+    this.decor.traverse((o) => {
+      if (!(o instanceof T.InstancedMesh)) return
+      if (o.userData.bunting) o.visible = !!life.bunting
+      for (const [i, key] of o.userData.colours) {
+        o.setColorAt(i, new T.Color(life.colours[key as keyof typeof life.colours]))
+        o.instanceColor!.needsUpdate = true
+      }
+    })
+  }
+  pickHouse(x: number, y: number, camera: T.Camera) {
+    const ray = new T.Raycaster()
+    ray.far = 75
+    ray.setFromCamera(new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera)
+    for (const hit of ray.intersectObject(this.decor)) {
+      const id = hit.object.userData.owners[hit.instanceId!]
+      const house = this.houses.find((h) => h.id === id)
+      if (house) return house
+    }
+  }
   private mats: T.Material[] = []
   private maps: T.Texture[] = []
   private anchor = new T.Vector2()
@@ -254,6 +277,9 @@ export class Earth {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -5,
     })
+    const setts = street.clone()
+    setts.map = flagstones()
+    this.maps.push(setts.map)
     const path = new T.MeshLambertMaterial({
       map: stone,
       polygonOffset: true,
@@ -282,7 +308,7 @@ export class Earth {
         polygonOffsetUnits: -2,
       }),
     )
-    this.mats = [ocean, path, stripe, street, rail, wall, roof]
+    this.mats = [ocean, path, stripe, street, setts, rail, wall, roof]
     this.map = new Terrain({
       location: place,
       options: { zoom, nTiles: 1, zScale: 1, tileSegments: 64, tileSize: this.width },
@@ -300,18 +326,20 @@ export class Earth {
       new Roads({
         source: { maxZoom: 14, load: async (req) => (await tile(req)).roads },
         material: (part) =>
-          part === 'walk'
-            ? path
-            : part === 'crossing'
-              ? stripe
-              : part === 'rails'
-                ? rail
-                : part === 'lines'
-                  ? undefined
-                  : street,
+          part === 'setts'
+            ? setts
+            : part === 'walk'
+              ? path
+              : part === 'crossing'
+                ? stripe
+                : part === 'rails'
+                  ? rail
+                  : part === 'lines'
+                    ? undefined
+                    : street,
         build: (ctx, draw) => {
           footpaths(ctx)
-          draw(ctx.allFeatures.filter((f) => f.bridge || !isPath(f)))
+          draw(ctx.allFeatures.filter((f) => f.bridge || (!isPath(f) && f.kind !== 'minor')))
         },
       }),
     )
@@ -455,6 +483,15 @@ export class Earth {
     this.tracks = tracks
     this.streets = roads
     this.houses = houses
+    const village = this.project(home)
+    if (!life.homeId && at.distanceTo(village) < 35) {
+      const available = houses.filter((h) => h.small && !h.shop && h.width > 6 && h.depth > 5)
+      available.sort((a, b) => a.center.distanceTo(village) - b.center.distanceTo(village))
+      if (available.length) {
+        life.homeId = available[0].id
+        keep()
+      }
+    }
   }
   async load(at = this.project(this.place)) {
     const location = this.location(at.x, at.y)
@@ -497,6 +534,7 @@ export class Earth {
     const { meshes, clearSight } = landscape(this, at)
     this.clearSight = clearSight
     if (meshes.length) this.decor.add(...meshes)
+    this.refreshHome()
     this.group.updateMatrixWorld(true)
     this.anchor.copy(at)
     this.horizon.update(this, at)

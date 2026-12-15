@@ -386,8 +386,8 @@ export class Rides {
       tell(this.cruising ? 'Flying high · E to climb, Q to descend' : 'Coming down for a paint run')
     }
     get('flow').onclick = () => {
-      this.painting = !(this.painting && settings.tool === 'brush')
-      if (this.painting) tool('brush')
+      this.painting = !(this.painting && settings.tool === 'trail')
+      if (this.painting) tool('trail')
       this.refresh()
       this.paint.stopTrail()
     }
@@ -401,6 +401,9 @@ export class Rides {
   private refresh() {
     for (const [name, button] of this.buttons) button.setAttribute('aria-pressed', String(this.mode === name))
     get('handling').hidden = this.mode === 'Walk'
+    get('tools').hidden = this.mode === 'Walk'
+    get('lifeDock').hidden = this.mode !== 'Walk'
+    if (this.mode !== 'Walk') get('doorAction').hidden = true
     get('drift').hidden = this.mode !== 'Car' && this.mode !== 'Jet Ski'
     get('pilot').hidden = this.mode !== 'Plane'
     get('roll').hidden = this.mode !== 'Plane'
@@ -411,7 +414,7 @@ export class Rides {
       createElement(this.cruising ? ArrowDown : ArrowUp),
       this.cruising ? 'Paint run' : 'Fly high',
     )
-    const active = this.painting && settings.tool === 'brush' && this.canSpray
+    const active = this.painting && settings.tool === 'trail' && this.canSpray
     get('flow').replaceChildren(createElement(Waves), effect[this.mode] + (active ? ' on' : ' off'))
     get('flow').setAttribute('aria-pressed', String(active))
   }
@@ -475,6 +478,7 @@ export class Rides {
     for (const { group } of this.vehicles.values()) group.visible = false
     get('transport').classList.remove('expanded')
     const walking = name === 'Walk'
+    if (walking) tool('trail')
     this.rider.scale.setScalar(
       walking ? 1 : name === 'Car' || name === 'Plane' || name === 'Boat' ? 0.72 : 0.84,
     )
@@ -529,7 +533,7 @@ export class Rides {
         view.yaw = this.heading
       }
       this.player.rotation.y = this.heading + Math.PI
-      tool('brush')
+      tool('trail')
       const message =
         name === 'Train'
           ? this.railway
@@ -741,7 +745,7 @@ export class Rides {
     }
     this.player.rotation.y = this.heading + Math.PI
     paintwork.color.set(settings.color)
-    const active = this.painting && settings.tool === 'brush' && this.canSpray
+    const active = this.painting && settings.tool === 'trail' && this.canSpray
     if (get('flow').getAttribute('aria-pressed') !== String(active) || get('flow').hidden === this.canSpray)
       this.refresh()
     if (train) this.tracks(time, active)

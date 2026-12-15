@@ -1,7 +1,9 @@
 import * as T from 'three'
 import './style.css'
-import { Earth, home, harbour, type Place } from './earth'
-import { makeFox } from './fox'
+import { Earth, home, harbour, type Place, type House } from './earth'
+import { avatar } from './avatar'
+import { Studio } from './studio'
+import { life } from './life'
 import { navigate } from './navigation'
 import { sky } from './sky'
 import { glow } from './landscape'
@@ -36,24 +38,75 @@ sun.shadow.radius = 3
 const ambient = new T.HemisphereLight()
 scene.add(sun, sun.target, ambient)
 const daylight = sky(scene, sun, ambient, mist)
-const fox = makeFox()
-scene.add(fox.body)
+const player = avatar()
+scene.add(player.body)
 
 setupPalette()
-const paint = new Paint(scene, fox.body, fox.tip)
-const rides = new Rides(fox.body, fox.rider, paint, scene, () => void travel(harbour, true))
+const paint = new Paint(scene, player.body)
+const rides = new Rides(player.body, player.rider, paint, scene, () => void travel(harbour, true))
 let earth: Earth,
   loading = false
-const position = fox.body.position
+const position = player.body.position
+const studio = new Studio(
+  renderer,
+  player.wear,
+  () => earth.refreshHome(),
+  () => !!earth && !loading,
+)
+const houseCam = camera.clone()
+function doorstep(h: House, distance = 0) {
+  return h.center
+    .clone()
+    .addScaledVector(new T.Vector2(Math.sin(h.angle), Math.cos(h.angle)), h.depth / 2 + distance)
+}
+const cottage = () => earth.houses.find((h) => h.id === life.homeId)
+get('myHome').onclick = async () => {
+  if (loading || !earth) return
+  if (!cottage() || earth.project(home).distanceTo(new T.Vector2(position.x, position.z)) > 34)
+    await travel(home, true)
+  const h = cottage()
+  if (!h) {
+    tell('Could not reach your cottage. Try again.')
+    return
+  }
+  const p = earth.landing(doorstep(h, 3.1))
+  position.set(p.x, earth.floor(p.x, p.y) ?? 0, p.y)
+  view.yaw = h.angle
+  view.pitch = 0.18
+  view.distance = 6.5
+  player.body.rotation.y = h.angle + Math.PI
+  frameCamera(performance.now() / 1000, 0, true)
+  studio.home()
+  persist()
+}
+function nearbyDoor() {
+  const p = new T.Vector2(position.x, position.z)
+  const h = earth.houses.find(
+    (h) =>
+      h.small &&
+      h.width > 4 &&
+      h.center.distanceToSquared(p) < 196 &&
+      doorstep(h).distanceToSquared(p) < 4.8 ** 2,
+  )
+  const b = get('doorAction')
+  b.hidden = !h
+  if (!h) return
+  const label = h.id === life.homeId ? 'Go inside' : h.shop ? 'Shop' : 'Look inside'
+  if (b.textContent !== label) b.textContent = label
+  b.onclick = () => (h.id === life.homeId ? studio.enter() : studio.visit(h))
+}
+
 function current(): Place {
   return earth ? { ...earth.place, ...earth.location(position.x, position.z) } : home
 }
 function persist() {
-  if (earth)
+  if (earth) {
+    studio.saveProgress()
     save('location', {
       place: current(),
       view: rides.mode === 'Walk' ? view : { ...view, distance: 6.5, pitch: 0.17 },
     })
+  }
 }
 window.addEventListener('pagehide', persist)
 document.addEventListener('visibilitychange', () => {
@@ -93,13 +146,13 @@ async function travel(place: Place, saved = false, rail = false, restoredView?: 
   position.set(p.x, earth.floor(p.x, p.y) ?? 0, p.y)
   paint.bind(earth)
   rides.bind(earth)
-  fox.body.rotation.y = 0.09
+  player.body.rotation.y = 0.09
   view.yaw = 0.25
   view.pitch = 0.17
   view.distance = 6.5
   if (restoredView) {
     Object.assign(view, restoredView)
-    fox.body.rotation.y = view.yaw - 0.17
+    player.body.rotation.y = view.yaw - 0.17
   }
   get('name').textContent = place.name
   get('area').textContent = place.area
@@ -110,7 +163,7 @@ async function travel(place: Place, saved = false, rail = false, restoredView?: 
     if (earth.inWater(p)) rides.choose('Jet Ski')
     else tell('Harbour water could not load')
   }
-  // A brush click can land before the first animation frame after travel.
+  // A cottage can be selected before the first animation frame after travel.
   // Initialise the raycasting camera before accepting input at the new stop.
   frameCamera(performance.now() / 1000, 0, true)
   camera.updateMatrixWorld()
@@ -129,8 +182,9 @@ function walk(delta: number) {
     if (earth.blocked(p) || earth.ground(p.x, p.y) === undefined) p[coord] -= step[coord]
   }
   if (speed.lengthSq()) {
-    const target = Math.atan2(speed.x, speed.y) - fox.body.rotation.y
-    fox.body.rotation.y += Math.atan2(Math.sin(target), Math.cos(target)) * (1 - Math.exp(-17 * delta))
+    const target = Math.atan2(speed.x, speed.y) - player.body.rotation.y
+    player.body.rotation.y += Math.atan2(Math.sin(target), Math.cos(target)) * (1 - Math.exp(-17 * delta))
+    studio.explore(Math.hypot(p.x - position.x, p.y - position.z))
     position.set(p.x, earth.floor(p.x, p.y) ?? position.y, p.y)
   }
   return speed.length()
@@ -164,7 +218,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   const focus = position.clone()
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
-  mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.0026 : 0.0016, 0.00025, Math.sqrt(high))
+  mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.0042 : 0.0016, 0.00025, Math.sqrt(high))
   if (rides.mode === 'Jet Ski' || rides.mode === 'Boat') mist.density = 0.00031
   if (plane) mist.density = Math.min(mist.density, 0.00065)
   const near = rides.pilot ? 0.21 : plane ? T.MathUtils.lerp(0.45, 1.8, high) : 0.18
@@ -175,7 +229,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
     camera.updateProjectionMatrix()
   }
   // Swing up over a wall if walking backwards would put it between the
-  // camera and the fox. Ease back down once the street opens up.
+  // camera and the player. Ease back down once the street opens up.
   const check = new T.Vector2()
   const dx = Math.sin(yaw),
     dz = Math.cos(yaw)
@@ -217,18 +271,47 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   navigate(earth, position, yaw, rides, time)
 }
 
-controls((x, y) => {
-  if (!earth || loading) return
-  if (!rides.canSpray) tell('Come down for a paint run first')
-  else paint.click(x, y, camera)
-})
+controls(
+  (x, y) => {
+    if (!earth || loading) return
+    if (studio.screen !== 'street') return studio.click(x, y)
+    if (rides.mode === 'Walk') {
+      const h = earth.pickHouse(x, y, camera)
+      if (h?.id && h.id === life.homeId) get('myHome').click()
+      else if (h) studio.visit(h)
+    } else if (settings.tool !== 'trail') paint.click(x, y, camera)
+  },
+  () => studio.escape(),
+  (...args) => studio.drag(...args),
+)
 let previous = 0
 function frame(now: number) {
   const time = now / 1000
   const delta = Math.min(0.06, time - previous)
   previous = time
   if (!earth || document.querySelector('dialog[open]')) return
+  if (studio.screen === 'home') {
+    const h = cottage()
+    if (!h) {
+      studio.escape()
+      return
+    }
+    const p = doorstep(h)
+    const target = studio.houseView(houseCam, h, earth.ground(p.x, p.y) ?? 0)
+    sun.target.position.copy(target)
+    daylight(target, time, 32)
+    earth.clearSight?.(houseCam.position, target, earth.hiddenTrees)
+    player.body.visible = false
+    renderer.render(scene, houseCam)
+    player.body.visible = true
+    return
+  }
+  if (studio.screen !== 'street') {
+    studio.frame(time, delta)
+    return
+  }
   const walking = rides.mode === 'Walk'
+  if (walking && !loading) nearbyDoor()
   const speed = loading || !walking ? 0 : walk(delta)
   if (!loading) {
     if (!walking) rides.update(delta, time)
@@ -238,16 +321,8 @@ function frame(now: number) {
       () => tell('Check your connection to keep exploring'),
     )
   }
-  fox.update(
-    time,
-    delta,
-    speed,
-    paint.animate(delta),
-    settings.color,
-    rides.mode,
-    rides.motion.pace,
-    rides.motion.turn,
-  )
+  paint.animate(delta)
+  player.update(time, delta, speed, rides.mode, rides.motion.pace, rides.motion.turn)
   earth.neighbours.update(earth, time)
   frameCamera(time, delta)
   renderer.render(scene, camera)

@@ -28,6 +28,8 @@ import {
   Zap,
   Rotate3D,
   Waves,
+  PawPrint,
+  ShoppingBag,
 } from 'lucide'
 
 export const get = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E
@@ -60,6 +62,8 @@ export const icons = {
   boost: Zap,
   roll: Rotate3D,
   sea: Waves,
+  me: PawPrint,
+  shop: ShoppingBag,
 }
 for (const element of document.querySelectorAll<HTMLElement>('[data-icon]')) {
   element.replaceWith(createElement(icons[element.dataset.icon as keyof typeof icons]))
@@ -74,7 +78,7 @@ const colors = {
   Grape: '#9b6bf6',
   Berry: '#f562b0',
 }
-export const settings = { color: colors.Coral, pattern: 0, size: 3.5, tool: 'brush', sound: false }
+export const settings = { color: colors.Coral, pattern: 0, size: 3.5, tool: 'trail', sound: false }
 
 let timer: number
 export function tell(message: string, ms = 2600) {
@@ -84,15 +88,11 @@ export function tell(message: string, ms = 2600) {
 }
 export function tool(selected: string) {
   settings.tool = selected
-  get('brush').setAttribute('aria-pressed', String(selected === 'brush'))
-  get('erase').setAttribute('aria-pressed', String(selected !== 'brush'))
-  get('action').textContent =
-    selected === 'brush' ? 'Click to paint' : selected === 'erase' ? 'Click to erase' : 'Click to clean'
+  get('erase').setAttribute('aria-pressed', String(selected !== 'trail'))
   get('options').hidden = true
   get('pattern').setAttribute('aria-expanded', 'false')
 }
-get('brush').onclick = () => tool('brush')
-get('erase').onclick = () => tool(settings.tool === 'erase' ? 'brush' : 'erase')
+get('erase').onclick = () => tool(settings.tool === 'erase' ? 'trail' : 'erase')
 get('restore').onclick = () => {
   tool('restore')
   tell('Tap an object to clean it')
@@ -121,7 +121,7 @@ for (const [name, color] of Object.entries(colors)) {
   button.append(createElement(Check))
   button.onclick = () => {
     settings.color = color
-    tool('brush')
+    tool('trail')
     for (const b of get('palette').children) b.setAttribute('aria-pressed', String(b === button))
     get('palette').dispatchEvent(new Event('change'))
   }
@@ -152,7 +152,11 @@ export function movement() {
   const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.4 : 3.15
   return steering().clampLength(0, 1).rotateAround(new T.Vector2(), -view.yaw).multiplyScalar(speed)
 }
-export function controls(click: (x: number, y: number) => void) {
+export function controls(
+  click: (x: number, y: number) => void,
+  escape: () => void,
+  slide: (x: number, y: number, dx: number, dy: number, start: boolean) => void,
+) {
   let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | undefined
   game.onpointerdown = (e) => {
     get('transport').classList.remove('expanded')
@@ -170,7 +174,12 @@ export function controls(click: (x: number, y: number) => void) {
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 5) return
+    const start = !drag.moved
     drag.moved = true
+    if (document.body.dataset.studio) {
+      slide(drag.x, drag.y, dx, dy, start)
+      return
+    }
     lastLook = performance.now()
     view.yaw = drag.yaw + dx * 0.006
     view.pitch = T.MathUtils.clamp(drag.pitch - dy * 0.004, -0.075, 1.23)
@@ -183,6 +192,7 @@ export function controls(click: (x: number, y: number) => void) {
   }
   game.onpointercancel = () => (drag = undefined)
   game.onwheel = (e) => {
+    if (document.body.dataset.studio) return
     view.distance = T.MathUtils.clamp(view.distance + e.deltaY * 0.005, 3.8, 17)
   }
   for (const id of ['boost', 'drift']) {
@@ -219,6 +229,15 @@ export function controls(click: (x: number, y: number) => void) {
   }
   window.onkeydown = (e) => {
     if (document.querySelector('dialog[open]')) return
+    if (document.body.dataset.studio) {
+      if (e.code === 'Escape' && !e.repeat) escape()
+      if (document.body.dataset.studio === 'room') keys.add(e.code)
+      return
+    }
+    if (e.code === 'KeyE' && !get('doorAction').hidden) {
+      if (!e.repeat) get('doorAction').click()
+      return
+    }
     if (e.metaKey || e.ctrlKey || e.altKey) {
       if (e.code === 'KeyZ') {
         e.preventDefault()
@@ -242,8 +261,8 @@ export function controls(click: (x: number, y: number) => void) {
     if (e.code === 'KeyL') get('light').click()
     if (e.code === 'KeyM') get('mapButton').click()
     if (e.code === 'KeyZ') get('undo').click()
-    if (e.code === 'KeyB' || e.code === 'Escape') tool('brush')
-    if (e.code === 'KeyE' && get('cruise').hidden) get('erase').click()
+    if (e.code === 'KeyB' || e.code === 'Escape') tool('trail')
+    if (e.code === 'KeyE' && !get('tools').hidden && get('cruise').hidden) get('erase').click()
     if (e.code === 'KeyH') get('help').click()
   }
   window.onkeyup = (e) => keys.delete(e.code)

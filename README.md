@@ -1,8 +1,27 @@
-# Create & Explore by Fox V2.1
+# Create & Explore by Fox V3
 
-Walk down Buchanan Street in Devonport, paint a cottage, then climb above the rooftops in a propeller plane. Bank left towards the harbour to see the wharf and Auckland skyline. Drop back down for a paint run or switch to walking to find your artwork.
+Choose an animal, dress up and make a little home on Buchanan Street in Devonport. The village has stone lanes, autumn gardens and a view across Waitematā Harbour. The wider world and all eight ways of getting around are still here.
 
-![Banking over Devonport towards Auckland at golden hour](docs/sunset.jpg)
+![A cat at home with a tea table on the rug](docs/room.jpg)
+
+## Try your first afternoon
+
+1. Tap **Me** on the right. Try a fox, cat, dog, polar bear, penguin, lemur, tiger or cheetah. Change the fur, outfit, fabric colour, hat and shoes. Drag across the animal to turn it. Choose **Wear it** to keep your look or **×** to cancel.
+2. Tap **Home** to return to your Devonport cottage. Try colours on the roof, door and walls. Preview party flags for 15 Starbucks. **Save** and **Go inside** both keep your choices and pay for the flags if selected.
+3. Walk around your room. Tap the sofa to sit, the lamp to switch it on or off, or the wardrobe to change. Tap **Outside** to get back to the street. At your front door, **E** or **Go inside** takes you in again.
+4. Visit the **Shop**. You start with 100 Starbucks and earn 10 for every 25 metres you walk or run outdoors. Tap a price to buy that item once. There is no real money involved.
+5. Choose **Decorate** inside. Pick something from your collection or tap it in the room. Drag or tap a free spot on the floor. **Turn** rotates a quarter turn. **Place** saves the change. **Put away** returns it to your collection. Use **Undo** to reverse a placement or removal.
+6. Tap a neighbour’s cottage to look through the window. You can see the room, but only the owner can go in and use the furniture.
+
+| Choose an animal                                 | Design your cottage                              |
+| ------------------------------------------------ | ------------------------------------------------ |
+| ![Choosing a dress and beret](docs/wardrobe.jpg) | ![A plum roof and party flags](docs/cottage.jpg) |
+
+## Design notes
+
+The side controls keep walking separate from decorating. Choosing colours replaces the handheld paintbrush. The vehicle palette appears when riding. You can still make trails, wakes and sprays.
+
+The [Dreamlight Valley furniture update](https://disneydreamlightvalley.com/news/SewDelightfulUpdate) inspired the option to turn objects while placing them. Four directions keep tables, beds and seating aligned on a half-metre grid. [Happy Home Paradise](https://en-americas-support.nintendo.com/app/answers/detail/a_id/56669) pairs home design with earning currency for furniture. Here, an outdoor walk earns a few star coins and the starter furniture is free.
 
 ## Light over Waitematā Harbour
 
@@ -26,7 +45,7 @@ Press **L** or tap the sun to cycle through these views. Watch the light move ac
 2. Tap **Fly high** or press **C** to climb to a target of 155 metres above the ground. Hold **W** to fly forward, **A** or **D** to bank. Release to glide to a stop. Hold **Shift** for a faster pass.
 3. Hold **E** to climb or **Q** to descend. The height readout shows ground clearance. Automatic spray pauses while cruising. Press **V** or tap the camera for a pilot’s view with working instruments. Press **R** or tap **Roll** to roll in the direction of the turn.
 4. Tap **Paint run** or press **C** again. The plane comes down to about 12 metres, rising over obstacles. Pick a colour and fly forward to spray. **Space** toggles the spray on low passes.
-5. Press **1** to land on foot. If a building is underneath, the fox looks for a nearby open spot.
+5. Press **1** to land on foot. If a building is underneath, your animal looks for a nearby open spot.
 
 ![The cockpit instruments looking out across the harbour](docs/pilot.jpg)
 
@@ -48,8 +67,8 @@ Open the local address shown by Vite. No API key, database or account is needed.
 - Tap the minimap or **Map**, or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
 - Try **Village shops** for the shopfronts or **Takarunga** for Mount Victoria. Use **Devonport** to return to Buchanan Street.
 - Keys **1–8** select Walk, Bike, Scooter, Car, Train, Boat, Plane and Jet Ski in that order.
-- Pick one of seven colours and tap a surface. Open the splat menu for eight patterns, four brush sizes and **Clean a whole object**. Outside the plane, **E** selects the eraser, **B** selects the brush and **Z** undoes the last change.
-- Use the transport buttons on the right. On narrow screens, tap the current ride to open it. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting. You can still click to cast individual splashes.
+- While riding, choose a trail colour. Open the splat menu for plane patterns, trail sizes and **Clean a whole object**. Outside the plane, **E** selects the eraser. **Escape** returns to trails and **Z** undoes the last change.
+- Use the transport buttons on the right. On narrow screens, tap the current ride to open it. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting.
 - For real tracks, try **Map → Wellington train → Travel**. Press **W** to leave the station. Use **Map → Devonport → Travel** to get back.
 
 | Ride            | Paint effect                                                               |
@@ -64,19 +83,17 @@ Open the local address shown by Vite. No API key, database or account is needed.
 
 ## What is saved
 
-The game keeps your location, camera, light setting, starred places, recent stops and paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot. V2 reads V1 saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
+The game keeps your animal, outfit, cottage colours, party flags, furniture, placements, lamp setting, Starbucks, walking progress, location, camera, light setting, starred places, recent stops and vehicle paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot outside. V3 reads earlier saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
 
 The game never asks for your device location. Place queries go to the search provider only when submitted. The map and terrain services receive tile requests for the places you view. Avoid entering private addresses into public search services.
 
 ## Scope
 
-The world uses real roads, coastlines, railways, elevation, building footprints and shop locations. It interprets them as a stylised neighbourhood. House shapes, shop signs, crossings, parked cars, gardens, trees and walking animal neighbours are decorative. Shops are exteriors. Distant buildings simplify into silhouettes, and detail can change as tiles arrive. Paint is attached to the close-up scenery. Missing data or an interrupted connection can leave gaps in the view or the route.
+The world uses real roads, coastlines, railways, elevation, building footprints and shop locations. It interprets them as a stylised neighbourhood. The player has one mapped cottage in Devonport and one furnished room. Other cottage interiors are fictional, generated for window visits. Shopfronts open the same catalogue. Each item can be owned once. There are no shared accounts or multiplayer visits. Distant buildings simplify into silhouettes, and detail can change as tiles arrive. Paint is attached to the close-up scenery. Missing data or an interrupted connection can leave gaps in the view or the route.
 
 Trains seek a mapped railway within 90 metres. Otherwise they use a temporary street track or can be steered in open country. Boats can glide on land. Jet skis stay on mapped water polygons. They look for water within 140 metres, skipping swimming pools. In the Devonport area, the harbour is the fallback launch spot. Return to Buchanan Street via **Map → Devonport → Travel**.
 
 Flight uses assisted steering and terrain clearance. You can hover, reverse and roll without stalling. The chase camera banks gently. The optional pilot view follows the full rotation.
-
-The next milestone is entering a building and decorating its interior. Other species, wardrobes, shops and currency are still future work.
 
 ## Development
 
@@ -87,7 +104,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise painting, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise avatar changes, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 
@@ -97,7 +114,8 @@ To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL
 - `src/paint.ts` records geographic coordinates, surface normals, feature or generated owner IDs, colours and pattern parameters independently of the source data. [DecalGeometry](https://threejs.org/docs/pages/DecalGeometry.html) clips projections to surfaces. A canvas texture atlas and one combined mesh keep the draw count independent of the splash count. A large source map edit may change where a stored splash appears.
 - `src/motion.ts` integrates speed, steering and sideways slip. `src/wake.ts` renders temporary spray, sparks and wing trails independently of saved paint.
 - `src/sky.ts` uses a shared noise texture for cloud layers, moving water and reflected light. The three light settings are artistic presets.
-- `src/fox.ts`, `src/cockpit.ts` and `src/rides.ts` build and animate the characters and vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
+- `src/life.ts` describes the wardrobe, wallet, catalogue and floor space. `src/studio.ts` connects the side controls and the game world. `src/room.ts` builds the cutaway interior on first use. All previews share the game’s WebGL renderer.
+- `src/avatar.ts`, `src/cockpit.ts` and `src/rides.ts` build and animate the characters and vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
 - [D3 Geo](https://github.com/d3/d3-geo) projects the interactive globe using [world-atlas](https://github.com/topojson/world-atlas) land from Natural Earth and [TopoJSON](https://github.com/topojson/topojson-client).
 - [Leaflet](https://leafletjs.com/) renders the travel map. [Photon](https://github.com/komoot/photon#demo-server) handles occasional, submitted searches. For wider use, set `VITE_PHOTON_URL` to your own compatible search endpoint and `VITE_MAP_TILES` to a suitable XYZ tile template. Update the visible credits for any replacement providers. Follow the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
 

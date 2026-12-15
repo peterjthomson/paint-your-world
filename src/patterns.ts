@@ -173,7 +173,7 @@ export function setupPalette() {
     b.innerHTML = '<canvas width="64" height="64"></canvas>' + name
     b.onclick = () => {
       settings.pattern = i
-      tool('brush')
+      tool('trail')
       refresh()
     }
     holder.append(b)
@@ -185,7 +185,7 @@ export function setupPalette() {
     b.innerHTML = `<span style="width:${9 + i * 6}px;height:${9 + i * 6}px"></span>`
     b.onclick = () => {
       settings.size = size
-      tool('brush')
+      tool('trail')
       refresh()
     }
     get('sizes').append(b)

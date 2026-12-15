@@ -130,7 +130,7 @@ function project(earth: Earth, mark: Mark) {
 }
 
 let audio: AudioContext | undefined
-function chime() {
+export function chime() {
   if (!settings.sound) return
   audio ??= new AudioContext()
   void audio.resume()
@@ -164,7 +164,6 @@ export class Paint {
   constructor(
     scene: T.Scene,
     private player: T.Group,
-    private tip: T.Object3D,
   ) {
     this.mesh.renderOrder = 2
     this.ray.far = 86
@@ -253,14 +252,13 @@ export class Paint {
   }
   // One continuous ride is one undo action. Long runs are split into
   // manageable stretches so the history also stays useful after exploring.
-  private append(mark: Mark, continuous: boolean) {
-    if (continuous) {
-      if (!this.trail || this.trail.length >= 120 || this.trail[0]?.color !== mark.color) {
-        this.trail = []
-        this.history.push({ added: this.trail, removed: [] })
-      }
-      this.trail.push(mark)
-    } else this.history.push({ added: [mark], removed: [] })
+  private append(mark: Mark) {
+    if (!this.trail || this.trail.length >= 120 || this.trail[0]?.color !== mark.color) {
+      this.trail = []
+      this.history.push({ added: this.trail, removed: [] })
+    }
+    this.trail.push(mark)
+
     mark.relief = relief
     this.marks.push(mark)
   }
@@ -283,7 +281,7 @@ export class Paint {
       aim.y = -0.61 - Math.random() * 0.3
       this.ray.set(start, aim.normalize())
       const hit = this.ray.intersectObject(this.earth.group).find((h) => h.face)
-      if (hit) this.splash(hit, ownerOf(this.earth, hit), start, true)
+      if (hit) this.splash(hit, ownerOf(this.earth, hit), start)
       return
     }
     const width =
@@ -302,19 +300,16 @@ export class Paint {
     this.lastPoint.copy(pos)
     const point = pos.clone().addScaledVector(ahead, -0.64)
     const y = this.earth.floor(point.x, point.z) ?? pos.y
-    this.append(
-      {
-        ...this.earth.location(point.x, point.z),
-        y,
-        owner: 'roads/trail',
-        normal: [0, 1, 0],
-        pattern: trailStyle[mode],
-        color,
-        size: width,
-        rotation: heading,
-      },
-      true,
-    )
+    this.append({
+      ...this.earth.location(point.x, point.z),
+      y,
+      owner: 'roads/trail',
+      normal: [0, 1, 0],
+      pattern: trailStyle[mode],
+      color,
+      size: width,
+      rotation: heading,
+    })
     this.commit()
     if (mode === 'Train' && this.trail && this.trail.length % 2 === 0) {
       // Wash the nearest scenery on alternate sides as the train passes.
@@ -325,7 +320,7 @@ export class Paint {
         new T.Vector3(sign * Math.cos(heading), 0.06, -sign * Math.sin(heading)).normalize(),
       )
       const hit = this.ray.intersectObject(this.earth.group).find((h) => h.face && h.distance < 11)
-      if (hit) this.splash(hit, ownerOf(this.earth, hit), origin, true, 9)
+      if (hit) this.splash(hit, ownerOf(this.earth, hit), origin, 9)
     }
   }
   click(x: number, y: number, camera: T.Camera) {
@@ -342,7 +337,7 @@ export class Paint {
       hits.find((h) => h.face && h.distance - first.distance < 0.015 && h.object.name.startsWith('roads')) ??
       first
     const owner = ownerOf(this.earth, hit)
-    if (settings.tool !== 'brush') {
+    if (settings.tool !== 'trail') {
       const matches = this.marks
         .map((mark, index) => ({ index, mark, d: markPosition(this.earth, mark).distanceTo(hit.point) }))
         .filter(({ mark, d }) =>
@@ -357,19 +352,13 @@ export class Paint {
       const removed = settings.tool === 'restore' ? matches : [matches.at(-1)!]
       this.history.push({ removed })
       this.marks = this.marks.filter((m) => !removed.some((r) => r.mark === m))
-      if (settings.tool === 'restore') tool('brush')
+      if (settings.tool === 'restore') tool('trail')
       this.commit()
       return
     }
-    this.splash(hit, owner, this.tip.getWorldPosition(new T.Vector3()), false)
   }
-  private splash(
-    hit: T.Intersection,
-    owner: string,
-    from: T.Vector3,
-    continuous: boolean,
-    pattern = settings.pattern,
-  ) {
+  private splash(hit: T.Intersection, owner: string, from: T.Vector3, pattern = settings.pattern) {
+    if (this.earth.houses.some((h) => h.id === owner)) return
     matrix.copy(hit.object.matrixWorld)
     if (hit.object instanceof T.InstancedMesh && hit.instanceId !== undefined) {
       const transform = new T.Matrix4()
@@ -388,10 +377,9 @@ export class Paint {
       size,
       rotation: pattern === 0 ? Math.random() * 6.28 : (Math.random() - 0.5) * 0.3,
     }
-    this.append(mark, continuous)
+    this.append(mark)
     this.casts.push({ mark, age: 0, from, to: hit.point })
     this.commit()
-    if (!continuous) chime()
   }
   animate(dt: number) {
     const mesh = this.sparks
@@ -402,14 +390,12 @@ export class Paint {
       mesh.setMatrixAt(mesh.count, matrix.makeScale(s, s, s).setPosition(p))
       mesh.setColorAt(mesh.count++, color)
     }
-    let swing = 0,
-      land = false
+    let land = false
     mesh.count = 0
     for (const cast of this.casts) {
       const { from, to, mark } = cast
       const flying = cast.age < 0.32
       const t = (cast.age += dt) / 0.32
-      swing = Math.max(swing, Math.sin(Math.min(1, t) * Math.PI))
       color.set(mark.color)
       if (t < 1) {
         for (let i = 0; i < 9; i++) {
@@ -435,6 +421,5 @@ export class Paint {
     if (land) this.rebuild()
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-    return swing
   }
 }

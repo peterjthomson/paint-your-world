@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { life } from './life'
+import { spray } from './garden'
 import { dice, texture } from './art'
 import { nearest, type Earth, type House } from './earth'
 
@@ -6,7 +9,7 @@ const cream = '#fff4d9',
   wood = '#925f45'
 const roofs = ['#a65443', '#46666e', '#597183', '#ba684d', '#854e4a', '#53675c']
 const walls = ['#e5cfb2', '#f5ebd9', '#e3e1cf', '#e7bda9', '#aed0c4', '#d0d9e4']
-const leaves = ['#73b747', '#82c049', '#98cc53', '#439767', '#54ad60', '#b0d654']
+const leaves = ['#637e39', '#799144', '#94a346', '#427354', '#587533', '#9ba844']
 const bloom = ['#fff8eb', '#ff8ca4', '#fffaf2', '#ffc639', '#f55d78', '#b889fa']
 const choose = (list: string[], r: number) => list[Math.floor(r * list.length)]
 const triangle = new T.Shape()
@@ -16,6 +19,9 @@ triangle.lineTo(0, 0.5)
 triangle.closePath()
 const geo = {
   box: new T.BoxGeometry(),
+  stone: new RoundedBoxGeometry(1, 1, 1, 1, 0.108),
+  crown: spray(),
+  blades: spray(true),
   glass: new T.BoxGeometry(),
   boards: new T.BoxGeometry(),
   cafe: new T.BoxGeometry(),
@@ -46,9 +52,67 @@ function shopSign(label: string, colour: string) {
     }),
   })
 }
-export const glow = new T.MeshLambertMaterial({ emissive: 0xffab49, emissiveIntensity: 0 })
+export const glow = new T.MeshLambertMaterial({
+  emissive: 0xffab49,
+  emissiveIntensity: 0,
+  map: texture(256, (c) => {
+    const r = dice(566)
+    const sky = c.createLinearGradient(0, 0, 12, 256)
+    sky.addColorStop(0, '#69728b')
+    sky.addColorStop(0.16, '#acbfd6')
+    sky.addColorStop(0.5, '#f0f5f8')
+    sky.addColorStop(1, '#8493a0')
+    c.fillStyle = sky
+    c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 300; i++) {
+      const x = r() * 256,
+        y = 175 + 90 * r() - 62 * Math.cos(x / 47)
+      c.fillStyle = i % 2 ? '#29334544' : '#405e584d'
+      c.beginPath()
+      c.ellipse(x, y, r() * 21, 2 + r() * 7, r() - 0.75, 0, 7)
+      c.fill()
+    }
+    c.fillStyle = '#fffbea46'
+    for (const x of [75, 101, 226]) {
+      c.beginPath()
+      c.moveTo(x, 0)
+      c.lineTo(x + 17, 0)
+      c.lineTo(x - 107, 256)
+      c.lineTo(x - 132, 256)
+      c.fill()
+    }
+  }),
+})
 const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
   glass: glow,
+  trunk: new T.MeshLambertMaterial({
+    map: texture(128, (c) => {
+      c.fillStyle = '#edd6c9'
+      c.fillRect(0, 0, 128, 128)
+      const r = dice(2366)
+      for (let i = 0; i < 270; i++) {
+        c.fillStyle = i % 3 ? '#47323341' : '#fff0d166'
+        c.beginPath()
+        c.ellipse(r() * 128, r() * 128, 1 + r() * 1.7, 4 + r() * 22, r() * 0.16 - 0.08, 0, 7)
+        c.fill()
+      }
+    }),
+  }),
+  stone: new T.MeshLambertMaterial({
+    map: texture(128, (c) => {
+      c.fillStyle = '#ddd2c3'
+      c.fillRect(0, 0, 128, 128)
+      const r = dice(646)
+      for (let i = 0; i < 880; i++) {
+        c.fillStyle = i % 3 ? '#65594f1e' : '#fffbcb51'
+        c.beginPath()
+        c.ellipse(r() * 128, r() * 128, 1 + r() * 8, 1 + r() * 3, r() - 0.48, 0, 7)
+        c.fill()
+      }
+    }),
+  }),
+  crown: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+  blades: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   cafe: shopSign('CAFÉ', '#145c61'),
   market: shopSign('MARKET', '#ae5340'),
   books: shopSign('BOOKS', '#345079'),
@@ -85,15 +149,24 @@ const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
 }
 const shingles = new T.MeshLambertMaterial({
   map: texture(512, (c) => {
-    c.fillStyle = '#efdfdf'
+    const r = dice(121)
+    c.fillStyle = '#807376'
     c.fillRect(0, 0, 512, 512)
-    for (let j = 0; j < 16; j++) {
-      c.fillStyle = '#ffffff'
-      c.fillRect(0, 32 * j, 512, 4)
-      c.fillStyle = '#c4b5b3'
-      c.fillRect(0, 32 * j + 28, 512, 4)
-      for (let i = 0; i < 32; i++) c.fillRect(16 * i, 32 * j, 2, 32)
-    }
+    for (let i = 0; i < 18; i++)
+      for (let j = -1; j < 26; j++) {
+        const x = (i * 512) / 18,
+          y = j * 20 + (i % 2) * 10
+        c.fillStyle = ['#ebddd0', '#e0cec1', '#fff5e5', '#e9d7c9'][Math.floor(r() * 4)]
+        c.fillRect(x + 2, y, 27, 19)
+        c.fillStyle = '#fffbecce'
+        c.fillRect(x + 4, y, 3, 19)
+        c.fillStyle = '#57484e66'
+        c.fillRect(x + 24, y, 4, 19)
+        for (let k = 0; k < 9; k++) {
+          c.fillStyle = k % 2 ? '#fff9ed66' : '#66494526'
+          c.fillRect(x + r() * 17, y + r() * 19, 9, 1.4)
+        }
+      }
   }),
 })
 
@@ -106,7 +179,7 @@ function hash(key: string) {
 // All the painted details share a handful of draw calls. Each instance
 // remembers its owner so a house can be cleaned in one action.
 type Shape = keyof typeof geo
-type Part = { matrix: T.Matrix4; color: T.Color; owner: string }
+type Part = { matrix: T.Matrix4; color: T.Color; owner: string; role?: keyof typeof life.colours }
 type Canopy = {
   center: T.Vector3
   radius: number
@@ -165,7 +238,13 @@ class Batch {
       .scale(new T.Vector3(w, h, d))
       .setPosition(x, y, z)
       .premultiply(this.origin)
-    this.parts.get(type)!.push({ matrix, color: new T.Color(color), owner: this.owner })
+    const role =
+      this.owner === life.homeId && Object.hasOwn(life.colours, color)
+        ? (color as keyof typeof life.colours)
+        : undefined
+    this.parts
+      .get(type)!
+      .push({ matrix, color: new T.Color(role ? life.colours[role] : color), owner: this.owner, role })
   }
   meshes() {
     return Array.from(this.parts, ([kind, list]) => {
@@ -175,6 +254,7 @@ class Batch {
         list.length,
       )
       mesh.userData.owners = list.map((p) => p.owner)
+      mesh.userData.colours = list.flatMap((p, i) => (p.role ? [[i, p.role]] : []))
       mesh.name = kind
       mesh.castShadow = mesh.receiveShadow = true
       list.forEach((part, i) => {
@@ -191,8 +271,11 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   const rand = dice(hash(house.id))
   const { angle, width: w, depth: d, center: p } = house
   const small = w < 5 || d < 5
-  const roof = choose(roofs, rand()),
-    wall = choose(walls, rand())
+  const mine = house.id === life.homeId
+  const defaultRoof = choose(roofs, rand()),
+    defaultWall = choose(walls, rand())
+  const roof = mine ? 'Roof' : defaultRoof,
+    wall = mine ? 'Walls' : defaultWall
   const front = d / 2
   const px = p.x + Math.sin(angle) * front,
     pz = p.y + Math.cos(angle) * front
@@ -250,7 +333,7 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
       pane(wood, 0, -1.05, 0.29, 1.76, 0.33, 0.36)
       const flower = choose(bloom, rand())
       for (let j = -3; j <= 3; j++) {
-        add('ball', '#559449', x + j * 0.24, y - 0.83, z + 0.32, 0.41, 0.42, 0.41)
+        add('crown', '#659249', x + j * 0.24, y - 0.83, z + 0.32, 0.41, 0.42, 0.41)
         add(
           'ball',
           j % 2 ? flower : '#fff1cb',
@@ -278,13 +361,42 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
     return
   }
   add('box', cream, 0, 1.31, front, 1.81, 2.92, 0.25)
-  add('box', accent, 0, 1.24, front + 0.14, 1.47, 2.63, 0.17)
+  const door = mine ? 'Door' : accent
+  add('box', door, 0, 1.24, front + 0.14, 1.47, 2.63, 0.17)
   add('box', '#365d70', 0, 1.92, front + 0.23, 1, 0.74, 0.05)
   add('box', cream, 0, 1.92, front + 0.27, 0.07, 0.74, 0.05)
   add('ball', '#ffd15e', -0.5, 1.17, front + 0.3, 0.18, 0.18, 0.18)
   add('box', '#ecceac', 0, 0.02, front + 0.51, 2.1, 0.3, 1.06)
   if (small || distance > 46) return
-  add('box', roof, 0, 2.97, front + 0.56, 2.56, 0.24, 1.35)
+  for (const side of [-1, 1]) {
+    add('box', door, side * 0.316, 0.845, front + 0.236, 0.507, 1.036, 0.076)
+    add('box', cream, side * 0.57, 1.916, front + 0.243, 0.056, 0.789, 0.067)
+    add('tile', roof, side * 0.71, 3.168, front + 0.69, 1.643, 0.182, 1.56, -side * 0.429)
+    add('box', cream, side * 0.71, 3.079, front + 1.46, 1.661, 0.14, 0.094, -side * 0.429)
+    add('box', wood, side * 0.833, 2.579, front + 1.006, 0.113, 0.736, 0.117, -side * 0.721)
+    add('box', cream, side * 1.05, 0.42, front + 0.95, 0.255, 0.91, 0.27)
+    add('box', wood, side * 1.05, 0.94, front + 0.95, 0.283, 0.1, 0.28)
+    add('box', wood, side * 1.033, 1.993, front + 1.095, 0.276, 0.493, 0.224)
+    add('glass', '#ffd37d', side * 1.033, 2, front + 1.11, 0.3, 0.32, 0.25)
+    for (let j = 0; j < 6; j++) {
+      const x = side * (1.96 + j * 0.54)
+      if (Math.abs(x) > w * 0.5) break
+      add(
+        'crown',
+        choose(leaves, rand()),
+        x,
+        0.81,
+        front + 0.696,
+        1.422,
+        1.25,
+        1.671,
+        rand() * 0.4,
+        rand() * 6,
+      )
+    }
+  }
+  add('gable', cream, 0, 3.104, front + 0.615, 2.717, 0.614, 1.585)
+  add('box', wood, 0, 2.832, front + 1.15, 2.4, 0.139, 0.24)
   for (const s of [-1, 1]) {
     add('box', cream, s * 1.05, 1.51, front + 0.95, 0.14, 2.85, 0.14)
     add('leaf', '#72ac50', s * 1.72, 0.49, front + 0.61, 1.45, 1.38, 1.24)
@@ -302,6 +414,57 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
     add('box', '#f1d5a2', 0, ground(0, t) - 0.055, front + t, 1.67, 0.18, 0.72)
   const fence = gap - 1.95
   for (const s of [-1, 1]) {
+    if (!mine && hash(house.id) % 3 !== 0) {
+      const stones = ['#998575', '#ab947f', '#938573', '#726861', '#aea195', '#817469']
+      for (let row = 0; row < 3; row++) {
+        let x = 1.098
+        while (x < w * 0.49 - 0.09) {
+          const span = Math.min(w * 0.49 - x, 0.464 + rand() * 0.58)
+          x += span / 2
+          const y = ground(s * x, fence)
+          add(
+            'stone',
+            choose(stones, rand()),
+            s * x,
+            y + 0.072 + row * 0.281,
+            front + fence + rand() * 0.072,
+            span - 0.011,
+            0.321,
+            0.44 + rand() * 0.156,
+            (rand() - 0.5) * 0.12,
+            rand() * 0.08,
+          )
+          if (row === 2 && rand() > 0.26) {
+            add(
+              'crown',
+              choose(leaves, rand()),
+              s * x,
+              y + 0.887,
+              front + fence - 0.203,
+              1.219,
+              0.57,
+              1.091,
+              0.15,
+              rand() * 6,
+            )
+            add(
+              'blades',
+              choose(leaves, rand()),
+              s * x,
+              y,
+              front + fence + 0.378,
+              0.873,
+              0.52,
+              0.456,
+              0,
+              rand() * 6,
+            )
+          }
+          x += span / 2
+        }
+      }
+      continue
+    }
     for (let x = 1.25; x < w * 0.48; x += 0.45) {
       const y = ground(s * x, fence)
       add('box', cream, s * x, y + 0.39, front + fence, 0.31, 0.94, 0.13)
@@ -376,53 +539,85 @@ function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
       hidden: false,
       parts: [],
     })
-  const pink = rand() < 0.13
-  const palette = pink
-    ? ['#ed95a8', '#ffafba', '#ffcad0']
-    : rand() < 0.5
-      ? ['#488e53', '#65ae50', '#88c64f']
-      : ['#348b62', '#4eaa62', '#7bc564']
-  add('trunk', wood, 0, 1.67 * s, 0, 0.63 * s, 4.02 * s, 0.64 * s)
-  if (!far)
-    for (const k of [-1, 1])
-      add('trunk', wood, k * 0.41 * s, 2.55 * s, 0, 0.31 * s, 1.6 * s, 0.34 * s, -k * 0.64)
-  add('leaf', palette[0], 0, 3.9 * s, 0, 4.1 * s, 3.87 * s, 4.1 * s)
-  if (far) return
-  for (let i = 0; i < 7; i++) {
-    const a = i * 2.4,
-      r = i < 5 ? 1.44 : 0.65,
-      radius = (1.96 + rand()) * s
-    add(
-      'leaf',
-      palette[i < 3 ? 1 : 2],
-      Math.cos(a) * r * s,
-      (3.58 + i * 0.31 + rand() * 0.44) * s,
-      Math.sin(a) * r * s,
-      radius,
-      radius * 1.09,
-      radius,
-    )
+  const palette = [
+    ['#a63324', '#e45222', '#ff8b2e'],
+    ['#ba5417', '#ec9621', '#ffce4f'],
+    ['#7f2a30', '#c13d27', '#ff6131'],
+    ['#34614b', '#588040', '#94ac42'],
+    ['#436338', '#7a922d', '#b8bb43'],
+  ][Math.floor(rand() * 5)]
+  const bark = '#624238'
+  add('trunk', bark, 0, 1.128 * s, 0, 0.718 * s, 2.958 * s, 0.722 * s, -0.115)
+  if (!far) add('trunk', bark, 0.083 * s, 3.156 * s, 0, 0.462 * s, 2.537 * s, 0.471 * s, 0.128)
+  if (far) {
+    for (let i = 0; i < 3; i++)
+      add('leaf', palette[i], (i - 1) * 0.89 * s, (3.61 + i * 0.784) * s, 0, 4.69 * s, 3.316 * s, 4.59 * s)
+    return
   }
-  const fruit = rand() < 0.48 && !pink
-  for (let i = 0; i < 12; i++) {
-    const a = i * 2.4
-    const h = (3.63 + rand() * 1.7) * s
-    const size = (fruit ? 0.25 : 0.5) * s
+  for (let i = 0; i < 5; i++)
     add(
-      'ball',
-      fruit ? '#ff7842' : palette[2],
-      Math.cos(a) * 2.02 * s,
-      h,
-      Math.sin(a) * 2.02 * s,
-      size,
-      size,
-      size,
+      'trunk',
+      bark,
+      Math.cos(i * 2.4) * 0.268 * s,
+      0.179 * s,
+      -Math.sin(i * 2.4) * 0.268 * s,
+      0.308 * s,
+      1.29 * s,
+      0.318 * s,
+      0.86,
+      i * 2.4,
+    )
+  const start = rand() * 6
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4 + start,
+      r = (i < 6 ? 2.116 : 1.25) + rand() * 0.42
+    const h = 3.497 + i * 0.283 + rand() * 0.42
+    const x = Math.cos(a) * r,
+      z = -Math.sin(a) * r
+    const rise = h - 1.894
+    const midX = x * 0.44 + 0.19,
+      midZ = z * 0.408 - 0.18,
+      midY = 1.81 + rise * 0.618
+    function limb(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number) {
+      const dx = bx - ax,
+        dy = by - ay,
+        dz = bz - az
+      add(
+        'trunk',
+        bark,
+        ((ax + bx) * s) / 2,
+        ((ay + by) * s) / 2,
+        ((az + bz) * s) / 2,
+        w * s,
+        Math.hypot(dx, dy, dz) * 1.14 * s,
+        w * s,
+        -Math.atan2(Math.hypot(dx, dz), dy),
+        Math.atan2(-dz, dx),
+      )
+    }
+    limb(0.082, 1.8 + i * 0.088, 0, midX, midY, midZ, 0.253)
+    limb(midX, midY, midZ, x, h, z, 0.168)
+    limb(midX, midY, midZ, x - 0.772 * Math.sin(a), h + 0.219, z - 0.846 * Math.cos(a), 0.116)
+    const w = (2.42 + rand() * 0.981) * s
+    add('crown', palette[i < 4 ? 0 : 1], x * s, h * s, z * s, w, w * 0.53, w * 0.91, rand() * 0.36 - 0.18, a)
+    add(
+      'crown',
+      palette[i < 5 ? 1 : 2],
+      x * s,
+      (h + 0.647) * s,
+      z * s,
+      w * 0.98,
+      w * 0.458,
+      w,
+      rand() * 0.3 - 0.15,
+      a + 0.62,
     )
   }
 }
 
 function border(batch: Batch, rand: () => number) {
-  for (let j = 0; j < 6; j++) {
+  batch.add('blades', choose(leaves, rand()), 0, 0, 0, 1.223, 0.781, 1.1, 0, rand() * 6)
+  for (let j = 0; j < 5; j++) {
     const x = rand() * 0.64 - 0.32,
       z = rand() * 0.78 - 0.39,
       h = 0.16 + rand() * 0.25
@@ -502,7 +697,7 @@ export function landscape(world: Earth, at: T.Vector2) {
             }
           }
         }
-        const treeSpot = !street.path && i % 23 === (side === 1 ? 4 : 10)
+        const treeSpot = !street.path && i % 17 === (side === 1 ? 2 : 7)
         const lightSpot = !street.path && i % 30 === (side === 1 ? 6 : 14)
         const p = street.a
           .clone()
@@ -546,6 +741,39 @@ export function landscape(world: Earth, at: T.Vector2) {
       tree(batch, rand, 0.86 + rand() * 0.83, dist > 54)
     }
   const meshes = batch.meshes()
+  const house = world.houses.find((h) => h.id === life.homeId)
+  if (house && house.center.distanceTo(at) < 64) {
+    const flags = new Batch(),
+      { angle, depth, width, center } = house
+    const base =
+      world.ground(center.x + (Math.sin(angle) * depth) / 2, center.y + (Math.cos(angle) * depth) / 2) ?? 0
+    flags.start(house.id, center.x, base, center.y, angle)
+    const fabric = ['#e5534c', '#ffc34d', '#56afab', '#fff1cc']
+    for (const side of [-1, 1])
+      for (let i = 0; i < 8; i++) {
+        const step = (width * 0.5 - 0.196) / 8,
+          t = (i + 0.5) / 8
+        const x = side * (i + 0.5) * step,
+          y = 3.837 - 0.624 * Math.sin(t * Math.PI)
+        const slope = -side * Math.atan2(0.624 * Math.PI * Math.cos(t * Math.PI), step * 8)
+        flags.add('box', wood, x, y, depth / 2 + 0.534, step * 1.18, 0.03, 0.03, slope)
+        flags.add(
+          'gable',
+          fabric[(i + (side > 0 ? 0 : 2)) % 4],
+          x + 0.15 * Math.sin(slope),
+          y - 0.166,
+          depth / 2 + 0.542,
+          step * 0.79,
+          0.349,
+          0.04,
+          slope + Math.PI,
+        )
+      }
+    for (const mesh of flags.meshes()) {
+      mesh.userData.bunting = true
+      meshes.push(mesh)
+    }
+  }
   batch.parts.clear()
   return { meshes, clearSight: batch.clearSight.bind(batch) }
 }

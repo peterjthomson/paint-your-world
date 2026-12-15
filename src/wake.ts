@@ -9,7 +9,7 @@ const gold = new T.Color('#ffbd28'),
   dust = new T.Color('#ddd3cb')
 
 // A bounded pool in world space. Foam, dust and vapour should keep
-// moving after the rider turns, including when the brush is switched off.
+// moving after the rider turns, including when the trail is switched off.
 export class Wake {
   private spray = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 0),
