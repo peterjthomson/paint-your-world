@@ -14,7 +14,7 @@ export type Animal = keyof typeof animals
 export type Look = {
   animal: Animal
   fur: string
-  outfit: 'Coat' | 'Dress' | 'Sailor'
+  outfit: 'Robe' | 'Coat' | 'Dress' | 'Sailor'
   cloth: string
   shoes: string
   hat: 'None' | 'Beret' | 'Crown'
@@ -70,7 +70,7 @@ type Life = {
   lit: boolean
 }
 export const life = read<Life>('life', {
-  look: { animal: 'Fox', fur: animals.Fox, outfit: 'Coat', cloth: '#188682', shoes: '#773e30', hat: 'None' },
+  look: { animal: 'Fox', fur: animals.Fox, outfit: 'Robe', cloth: '#263f70', shoes: '#773e30', hat: 'None' },
   coins: 100,
   walked: 0,
   owned: items.filter((item) => !catalogue[item].price),

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { dice, texture } from './art'
 import { catalogue, extent, fits, items, life, starter, type Item, type Layout, type Placeable } from './life'
+import { Portrait } from './portrait'
 import { avatar } from './avatar'
 
 const walnut = '#734332',
@@ -374,7 +375,8 @@ function cottageRoom() {
 export class Room {
   scene = new T.Scene()
   camera = new T.OrthographicCamera(-7, 7, 5, -5, 0.1, 80)
-  actor = avatar()
+  actor = avatar(life.look, 1)
+  private portrait?: Portrait
   private shell = cottageRoom()
   private objects = new Map(items.map((i) => [i, furniture(i)]))
   private ray = new T.Raycaster()
@@ -473,30 +475,21 @@ export class Room {
     this.lamp.visible = on
     ;(this.objects.get('Lamp')!.getObjectByName('shade') as T.Mesh).material = on ? this.lit : this.unlit
   }
-  render(renderer: T.WebGLRenderer, width: number, height: number, portrait: boolean) {
-    const cam = this.camera
-    const aspect = width / height
-    const h = portrait ? Math.max(3.25, 2.5 / aspect) : Math.max(11.85, 14 / aspect)
-    const top = h / 2
-    Object.assign(cam, { left: -top * aspect, right: top * aspect, top, bottom: -top })
-    if (portrait) {
-      cam.position.set(0, 2.53, 14)
-      cam.lookAt(0, 1.12, 1.18)
-    } else {
-      cam.position.set(6, 13.8, 19)
-      cam.lookAt(0, 1.23, 0)
+  render(renderer: T.WebGLRenderer, width: number, height: number, dressing: boolean, zoom: number) {
+    if (dressing) {
+      this.portrait ??= new Portrait()
+      this.portrait.render(renderer, this.actor.body, width, height, zoom)
+      return
     }
+    if (this.actor.body.parent !== this.scene) this.scene.add(this.actor.body)
+    const cam = this.camera
+    const aspect = width / height,
+      top = Math.max(11.85, 14 / aspect) / 2
+    Object.assign(cam, { left: -top * aspect, right: top * aspect, top, bottom: -top })
+    cam.position.set(6, 13.8, 19)
+    cam.lookAt(0, 1.23, 0)
     cam.setViewOffset(width, height, 0, 0, innerWidth, innerHeight)
-    const blockers: T.Group[] = []
-    if (portrait)
-      for (const object of this.objects.values()) {
-        if (object.visible && object.position.z > -0.46) {
-          object.visible = false
-          blockers.push(object)
-        }
-      }
     renderer.render(this.scene, cam)
-    for (const object of blockers) object.visible = true
   }
   pick(x: number, y: number, place = false) {
     this.ray.setFromCamera(new T.Vector2((2 * x) / innerWidth - 1, 1 - (2 * y) / innerHeight), this.camera)

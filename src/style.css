@@ -121,6 +121,7 @@ small span,
   display: block;
 }
 .location img {
+  border-radius: 50%;
   width: 55px;
 }
 .location strong {

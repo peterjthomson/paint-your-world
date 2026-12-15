@@ -1,12 +1,14 @@
-# Create & Explore by Fox V3
+# Create & Explore by Fox V3.1
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. The village has stone lanes, autumn gardens and a view across Waitematā Harbour. The wider world and all eight ways of getting around are still here.
 
-![A cat at home with a tea table on the rug](docs/room.jpg)
+![A fox in an embroidered indigo robe cups a glowing wisp in the wardrobe](docs/fox-portrait.jpg)
+
+Open **Me**, choose **Robe** and tap **Zoom** to see a blue wisp float into your paws. Drag across the portrait to see how its light catches the fur. Tap **Full** to see your outfit from ears to boots. New players start as a fox in indigo. Returning players keep their saved animal and clothes.
 
 ## Try your first afternoon
 
-1. Tap **Me** on the right. Try a fox, cat, dog, polar bear, penguin, lemur, tiger or cheetah. Change the fur, outfit, fabric colour, hat and shoes. Drag across the animal to turn it. Choose **Wear it** to keep your look or **×** to cancel.
+1. Tap **Me** on the right. Try a fox, cat, dog, polar bear, penguin, lemur, tiger or cheetah. Choose a robe, coat, dress or sailor outfit. Change the fur, fabric colour, hat and shoes. Choose **Wear it** to keep your look or **×** to cancel.
 2. Tap **Home** to return to your Devonport cottage. Try colours on the roof, door and walls. Preview party flags for 15 Starbucks. **Save** and **Go inside** both keep your choices and pay for the flags if selected.
 3. Walk around your room. Tap the sofa to sit, the lamp to switch it on or off, or the wardrobe to change. Tap **Outside** to get back to the street. At your front door, **E** or **Go inside** takes you in again.
 4. Visit the **Shop**. You start with 100 Starbucks and earn 10 for every 25 metres you walk or run outdoors. Tap a price to buy that item once. There is no real money involved.
@@ -16,6 +18,8 @@ Choose an animal, dress up and make a little home on Buchanan Street in Devonpor
 | Choose an animal                                 | Design your cottage                              |
 | ------------------------------------------------ | ------------------------------------------------ |
 | ![Choosing a dress and beret](docs/wardrobe.jpg) | ![A plum roof and party flags](docs/cottage.jpg) |
+
+![A cat at home with a tea table on the rug](docs/room.jpg)
 
 ## Design notes
 
@@ -104,7 +108,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise avatar changes, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 
@@ -115,7 +119,8 @@ To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL
 - `src/motion.ts` integrates speed, steering and sideways slip. `src/wake.ts` renders temporary spray, sparks and wing trails independently of saved paint.
 - `src/sky.ts` uses a shared noise texture for cloud layers, moving water and reflected light. The three light settings are artistic presets.
 - `src/life.ts` describes the wardrobe, wallet, catalogue and floor space. `src/studio.ts` connects the side controls and the game world. `src/room.ts` builds the cutaway interior on first use. All previews share the game’s WebGL renderer.
-- `src/avatar.ts`, `src/cockpit.ts` and `src/rides.ts` build and animate the characters and vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
+- `src/avatar.ts` animates the player. `src/face.ts` and `src/sculpt.ts` shape the head, eyes, whiskers and fur for each species. `src/outfits.ts` builds the clothing and poses the limbs. The wardrobe uses a separate camera and lighting in `src/portrait.ts`. Only the close-up robe pose activates the animated light in `src/wisp.ts`.
+- `src/cockpit.ts` and `src/rides.ts` build and animate the vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
 - [D3 Geo](https://github.com/d3/d3-geo) projects the interactive globe using [world-atlas](https://github.com/topojson/world-atlas) land from Natural Earth and [TopoJSON](https://github.com/topojson/topojson-client).
 - [Leaflet](https://leafletjs.com/) renders the travel map. [Photon](https://github.com/komoot/photon#demo-server) handles occasional, submitted searches. For wider use, set `VITE_PHOTON_URL` to your own compatible search endpoint and `VITE_MAP_TILES` to a suitable XYZ tile template. Update the visible credits for any replacement providers. Follow the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
 

@@ -103,7 +103,9 @@ test.describe('mobile', () => {
     }
     await expect(page.locator('#brush')).toHaveCount(0)
     await page.locator('#me').tap()
+    await page.getByRole('button', { name: 'Zoom', exact: true }).tap()
     await page.getByText('Penguin', { exact: true }).tap()
+    await expect(page.getByRole('button', { name: 'Full', exact: true })).toBeInViewport({ ratio: 1 })
     await page.screenshot({ path: info.outputPath('mobile-look.jpg') })
     await page.getByText('Wear it').tap()
     await page.locator('#myHome').tap()

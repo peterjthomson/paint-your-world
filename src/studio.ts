@@ -7,6 +7,8 @@ import {
   DoorOpen,
   Armchair,
   RotateCw,
+  ZoomIn,
+  ZoomOut,
   Check,
   Package,
   Shirt,
@@ -48,6 +50,7 @@ const colours = {
   Cream: '#f5d5a6',
 }
 const cloth = {
+  Indigo: '#263f70',
   Teal: '#188682',
   Cherry: '#b92e41',
   Buttercup: '#eea132',
@@ -115,6 +118,8 @@ export class Studio {
   private originalFlags = false
   private icons = new Map<string, string>()
   private angle = 0
+  private zoom = false
+  private closeUp = 0
   private startAngle = 0
   private grabbed?: Placeable
   private beforeSeat = new T.Vector3()
@@ -137,6 +142,7 @@ export class Studio {
     get('wallet').onclick = get('shop').onclick = () => {
       if (ready()) this.shop()
     }
+    this.badge()
     this.balance()
   }
   private balance() {
@@ -194,20 +200,34 @@ export class Studio {
   private footer() {
     return node(drawer, 'div', 'steps')
   }
+  private badge() {
+    get('place').querySelector('img')!.src = this.icon('Player')
+  }
   private thumbnail(parent: HTMLElement, id: Item | Animal | 'Crown') {
+    const image = node(parent, 'img')
+    image.src = this.icon(id)
+    image.alt = ''
+    parent.prepend(image)
+  }
+  private icon(id: Item | Animal | 'Crown' | 'Player') {
     // Render thumbnails from the actual models once, sharing the game context.
-    if (!this.icons.has(id)) {
+    const player = id === 'Player'
+    if (player || !this.icons.has(id)) {
       const isAnimal = id in animals,
         outfit = id === 'Crown'
       const scene = new T.Scene()
-      const a =
-        isAnimal || outfit
-          ? avatar({
-              ...life.look,
-              animal: isAnimal ? (id as Animal) : 'Cat',
-              fur: isAnimal ? animals[id as Animal] : animals.Cat,
-              hat: outfit ? 'Crown' : 'None',
-            })
+      const a = player
+        ? avatar(life.look, 0)
+        : isAnimal || outfit
+          ? avatar(
+              {
+                ...life.look,
+                animal: isAnimal ? (id as Animal) : 'Cat',
+                fur: isAnimal ? animals[id as Animal] : animals.Cat,
+                hat: outfit ? 'Crown' : 'None',
+              },
+              0,
+            )
           : null
       const subject = a ? a.body : this.room!.thumbnailModel(id as Item)
       const parent = subject.parent,
@@ -218,15 +238,15 @@ export class Studio {
       scene.add(subject, light, new T.HemisphereLight(0xffffff, 0xffdddd, 2.06))
       if (a) a.update(0, 0, 0, 'Walk', 0, 0)
       const bounds = new T.Box3().setFromObject(subject)
-      const center = a ? new T.Vector3(0, 1.54, 0) : bounds.getCenter(new T.Vector3())
-      const rad = a ? 0.774 : Math.max(...bounds.getSize(new T.Vector3()).toArray()) * 0.624
+      const center = a ? new T.Vector3(0, 1.808, 0) : bounds.getCenter(new T.Vector3())
+      const rad = a ? 0.731 : Math.max(...bounds.getSize(new T.Vector3()).toArray()) * 0.624
       const cam = new T.OrthographicCamera(-rad, rad, rad, -rad, 0.1, 30)
       cam.position.copy(center).add(a ? new T.Vector3(-1, 0.5, 8) : new T.Vector3(3, 3, 7))
       cam.lookAt(center)
       const r = this.renderer
       const old = r.getViewport(new T.Vector4())
       const size = 128 / r.getPixelRatio()
-      scene.background = new T.Color('#fcf2dc')
+      scene.background = new T.Color(player ? '#ffdf98' : '#fcf2dc')
       r.setViewport(0, 0, size, size)
       r.render(scene, cam)
       const canvas = document.createElement('canvas')
@@ -238,16 +258,15 @@ export class Studio {
       subject.visible = visible
       a?.dispose()
     }
-    const image = node(parent, 'img')
-    image.src = this.icons.get(id)!
-    image.alt = ''
-    parent.prepend(image)
+    return this.icons.get(id)!
   }
   private dress() {
     if (this.screen !== 'me') {
       this.previous = this.screen
       this.original = { ...life.look }
-      this.angle = 0.06
+      this.angle = -0.39
+      this.zoom = false
+      this.closeUp = 0
     }
     this.open('me')
     this.room!.actor.wear()
@@ -289,7 +308,7 @@ export class Studio {
       (fur) => choose({ fur }),
     )
     for (const [key, name, values] of [
-      ['outfit', 'Outfit', ['Coat', 'Dress', 'Sailor']],
+      ['outfit', 'Outfit', ['Robe', 'Coat', 'Dress', 'Sailor']],
       ['hat', 'Hat', ['None', 'Beret', ...(life.owned.includes('Crown') ? ['Crown'] : [])]],
     ] as const) {
       node(choices, 'h3', '', name)
@@ -304,12 +323,21 @@ export class Studio {
     palette(choices, 'Shoes', { Leather: '#773e30', ...cloth }, look.shoes, (shoes) => choose({ shoes }))
     const row = this.footer()
     button(row, 'Turn', () => (this.angle += Math.PI / 2), RotateCw)
+    const zoom = button(row, '', () => {
+      this.zoom = !this.zoom
+      updateZoom()
+    })
+    const updateZoom = () => {
+      zoom.replaceChildren(createElement(this.zoom ? ZoomOut : ZoomIn), this.zoom ? 'Full' : 'Zoom')
+    }
+    updateZoom()
     button(
       row,
       'Wear it',
       () => {
         this.original = undefined
         this.change()
+        this.badge()
         keep()
         chime()
         this.back()
@@ -614,10 +642,13 @@ export class Studio {
       if (this.seat) this.stand()
       room.move(v.multiplyScalar(3.5 * dt))
     }
-    if (this.screen === 'me') room.actor.body.rotation.y = this.angle
-    room.actor.update(time, dt, walking ? 3.5 : 0, 'Walk', 0, 0, !!this.seat)
+    // Use the same transition for the portrait lens, gaze, hands and wisp.
+    const dressing = this.screen === 'me'
+    if (dressing) room.actor.body.rotation.y = this.angle
+    this.closeUp = dressing ? T.MathUtils.damp(this.closeUp, this.zoom ? 1 : 0, 9, dt) : 0
+    room.actor.update(time, dt, walking ? 3.5 : 0, 'Walk', 0, 0, !!this.seat, this.closeUp)
     const { width, height } = available()
-    room.render(this.renderer, width, height, this.screen === 'me')
+    room.render(this.renderer, width, height, dressing, this.closeUp)
   }
   houseView(camera: T.PerspectiveCamera, h: Cottage, base: number) {
     const { width, height } = available()
