@@ -16,6 +16,7 @@ triangle.lineTo(0, 0.5)
 triangle.closePath()
 const geo = {
   box: new T.BoxGeometry(),
+  glass: new T.BoxGeometry(),
   boards: new T.BoxGeometry(),
   cafe: new T.BoxGeometry(),
   market: new T.BoxGeometry(),
@@ -45,7 +46,9 @@ function shopSign(label: string, colour: string) {
     }),
   })
 }
+export const glow = new T.MeshLambertMaterial({ emissive: 0xffab49, emissiveIntensity: 0 })
 const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
+  glass: glow,
   cafe: shopSign('CAFÉ', '#145c61'),
   market: shopSign('MARKET', '#ae5340'),
   books: shopSign('BOOKS', '#345079'),
@@ -224,7 +227,7 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   const windowAt = (x: number, y: number, z: number, yaw: number) => {
     const pane = (col: string, dx: number, dy: number, dz: number, w: number, h: number, d: number) =>
       add(
-        'box',
+        col === '#4e7886' || col === '#86bacc' ? 'glass' : 'box',
         col,
         x + Math.cos(yaw) * dx + Math.sin(yaw) * dz,
         y + dy,
@@ -438,7 +441,7 @@ function lantern(batch: Batch) {
   add('trunk', dark, 0, 1.61, 0, 0.17, 3.37, 0.17)
   add('trunk', dark, 0, 0.25, 0, 0.36, 0.62, 0.36)
   add('box', dark, 0, 3.08, 0, 0.61, 0.12, 0.61)
-  add('box', '#ffe299', 0, 3.46, 0, 0.46, 0.72, 0.46)
+  add('glass', '#ffe299', 0, 3.46, 0, 0.46, 0.72, 0.46)
   for (const x of [-0.23, 0.23])
     for (const z of [-0.23, 0.23]) add('box', dark, x, 3.46, z, 0.055, 0.68, 0.055)
   add('box', dark, 0, 3.84, 0, 0.67, 0.14, 0.67)

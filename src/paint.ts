@@ -163,7 +163,7 @@ export class Paint {
   private ray = new T.Raycaster()
   constructor(
     scene: T.Scene,
-    private player: T.Vector3,
+    private player: T.Group,
     private tip: T.Object3D,
   ) {
     this.mesh.renderOrder = 2
@@ -175,7 +175,7 @@ export class Paint {
   }
   private nearby(mark: Mark) {
     const p = this.earth.project(mark)
-    return (p.x - this.player.x) ** 2 + (p.y - this.player.z) ** 2 < 125 ** 2
+    return (p.x - this.player.position.x) ** 2 + (p.y - this.player.position.z) ** 2 < 125 ** 2
   }
   bind(earth: Earth) {
     if (this.earth !== earth) {
@@ -264,9 +264,10 @@ export class Paint {
     mark.relief = relief
     this.marks.push(mark)
   }
-  drive(mode: Mode, heading: number, dt: number) {
-    if (mode === 'Walk') return
-    const pos = this.player
+  drive(mode: Mode, heading: number, dt: number, powered: boolean) {
+    // Undo during coasting must not start a new stroke.
+    if (mode === 'Walk' || (!this.trail && !powered)) return
+    const pos = this.player.position
     const { color, size } = settings
     const ahead = new T.Vector3(-Math.sin(heading), 0, -Math.cos(heading))
     if (mode === 'Plane') {
@@ -275,8 +276,9 @@ export class Paint {
       this.interval = 0.115
       const side = (this.trail?.length ?? 0) % 2 ? 1 : -1
       const offset = new T.Vector3(Math.cos(heading), 0, -Math.sin(heading)).multiplyScalar(side)
-      const start = pos.clone().addScaledVector(offset, 1.77).addScaledVector(ahead, 0.89)
-      start.y += 0.83
+      // The source follows each wing through a bank or roll. Keep the
+      // spray aimed down so even an inverted pass can paint the street.
+      const start = this.player.localToWorld(new T.Vector3(-side * 1.77, 0.83, 0.89))
       const aim = ahead.addScaledVector(offset, Math.random() * 0.13)
       aim.y = -0.61 - Math.random() * 0.3
       this.ray.set(start, aim.normalize())
@@ -285,8 +287,17 @@ export class Paint {
       return
     }
     const width =
-      mode === 'Train' ? size + 3 : mode === 'Boat' ? size + 1 : mode === 'Car' ? size * 0.65 + 1.4 : 2
-    const spacing = width * { Train: 0.48, Car: 0.33, Boat: 0.47, Scooter: 0.79, Bike: 0.65 }[mode]
+      mode === 'Train'
+        ? size + 3
+        : mode === 'Jet Ski'
+          ? size + 1.6
+          : mode === 'Boat'
+            ? size + 1
+            : mode === 'Car'
+              ? size * 0.65 + 1.4
+              : 2
+    const spacing =
+      width * { Train: 0.48, Car: 0.33, Boat: 0.47, 'Jet Ski': 0.4, Scooter: 0.79, Bike: 0.65 }[mode]
     if (this.trail && pos.distanceTo(this.lastPoint) < spacing) return
     this.lastPoint.copy(pos)
     const point = pos.clone().addScaledVector(ahead, -0.64)

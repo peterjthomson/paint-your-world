@@ -4,12 +4,16 @@ import { ElevationSource, VectorTiles, decodeTerrarium, type TileRequest } from 
 const bundled = new Set([
   '12-4036-2498',
   '12-4036-2499',
+  '12-4036-2500',
   '12-4037-2498',
   '12-4037-2499',
+  '12-4037-2500',
   '14-16146-9996',
   '14-16146-9997',
   '14-16147-9996',
   '14-16145-9998',
+  '14-16146-9998',
+  '14-16147-9998',
 ])
 function path(z: number, x: number, y: number) {
   const id = [z, x, y].join('-')

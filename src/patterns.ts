@@ -92,9 +92,9 @@ function draw(c: Pen, pattern: number, color: string) {
   }
   c.restore()
 }
-// Hidden atlas cells for the five ground trails. White is tinted by each
+// Hidden atlas cells for the ride trails. White is tinted by each
 // stroke's vertex colour, so one texture and draw call serve every vehicle.
-export const trailStyle = { Car: 8, Train: 9, Bike: 10, Scooter: 11, Boat: 12 }
+export const trailStyle = { Car: 8, Train: 9, Bike: 10, Scooter: 11, Boat: 12, 'Jet Ski': 13 }
 function stripe(c: Pen, pattern: number) {
   c.save()
   c.translate((pattern % 4) * cell, Math.floor(pattern / 4) * cell)
@@ -122,6 +122,15 @@ function stripe(c: Pen, pattern: number) {
     c.translate(42, 42)
     c.scale(0.67, 0.67)
     draw(c, 1, '#fff')
+  }
+  if (pattern === 13) {
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 25; i++) {
+        const t = i / 24
+        circle(c, 128 + side * (19 + 64 * t * t), 18 + t * 215, 16 - 10 * t)
+      }
+      for (let i = 0; i < 5; i++) circle(c, 128 + side * (46 + i * 14), 65 + i * 35, 8 - i)
+    }
   }
   if (pattern === 12) {
     for (const side of [-1, 1])

@@ -1,3 +1,4 @@
+import { withWater } from './sky'
 import * as T from 'three'
 import {
   Buildings,
@@ -27,6 +28,12 @@ export const home: Place = {
   area: 'Auckland, New Zealand',
   lat: -36.830185,
   lon: 174.798927,
+}
+export const harbour: Place = {
+  name: 'Waitematā Harbour',
+  area: 'Auckland, New Zealand',
+  lat: -36.8355,
+  lon: 174.799,
 }
 const zoom = 16
 const noLoad = { loadTile: false }
@@ -211,6 +218,8 @@ function contains(poly: T.Vector2[], p: T.Vector2) {
   return inside
 }
 
+type WaterArea = { outline: T.Vector2[]; holes: T.Vector2[][]; pool: boolean }
+
 export class Earth {
   group = new T.Group()
   horizon = new Horizon()
@@ -219,7 +228,7 @@ export class Earth {
   streets: Street[] = []
   tracks: Street[] = []
   houses: House[] = []
-  private water: T.Vector2[][] = []
+  private water: WaterArea[] = []
   hiddenTrees = new Set<string>()
   clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
@@ -265,7 +274,15 @@ export class Earth {
     })
     const wall = new T.MeshLambertMaterial({ map: windows })
     const roof = new T.MeshLambertMaterial({ color: 0x8c7173 })
-    this.mats = [path, stripe, street, rail, wall, roof]
+    const ocean = withWater(
+      new T.MeshLambertMaterial({
+        color: 0x47a9c4,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -2,
+      }),
+    )
+    this.mats = [ocean, path, stripe, street, rail, wall, roof]
     this.map = new Terrain({
       location: place,
       options: { zoom, nTiles: 1, zScale: 1, tileSegments: 64, tileSize: this.width },
@@ -301,7 +318,7 @@ export class Earth {
     this.map.addLayer(
       new Water({
         source: { maxZoom: 14, load: async (req) => (await tile(req)).water },
-        material: { color: 0x47a9c4 },
+        material: (part) => (part === 'water' ? ocean : undefined),
       }),
     )
     this.map.addLayer(
@@ -341,8 +358,11 @@ export class Earth {
     }
     return ground
   }
-  inWater(p: T.Vector2) {
-    return this.water.some((poly) => contains(poly, p))
+  inWater(p: T.Vector2, navigable = false) {
+    return this.water.some(
+      ({ outline, holes, pool }) =>
+        !(navigable && pool) && contains(outline, p) && !holes.some((hole) => contains(hole, p)),
+    )
   }
   obstacle(p: T.Vector2) {
     return this.houses.find((h) => {
@@ -378,7 +398,7 @@ export class Earth {
     const roads: Street[] = [],
       tracks: Street[] = []
     const houses: House[] = []
-    const water: T.Vector2[][] = []
+    const water: WaterArea[] = []
     const local = (p: T.Vector2) => Math.abs(p.x - at.x) < 200 && Math.abs(p.y - at.y) < 200
     for (const tile of data) {
       for (const f of tile.roads) {
@@ -399,9 +419,19 @@ export class Earth {
           }
       }
       for (const f of tile.water) {
-        if (f.geometry.type === 'Polygon') water.push(f.geometry.coordinates[0].map(v))
-        if (f.geometry.type === 'MultiPolygon')
-          for (const polygon of f.geometry.coordinates) water.push(polygon[0].map(v))
+        const polygons =
+          f.geometry.type === 'Polygon'
+            ? [f.geometry.coordinates]
+            : f.geometry.type === 'MultiPolygon'
+              ? f.geometry.coordinates
+              : []
+        for (const [outline, ...holes] of polygons) {
+          water.push({
+            outline: outline.map(v),
+            holes: holes.map((ring) => ring.map(v)),
+            pool: f.kind === 'swimming_pool',
+          })
+        }
       }
     }
     const main = roads.filter((s) => !s.path)
@@ -421,7 +451,7 @@ export class Earth {
         const house = houses.find((h) => h.bounds.containsPoint(p) && contains(h.points, p))
         if (house && !house.shop) house.shop = shop.label
       }
-    this.water = water.filter((poly) => new T.Box2().setFromPoints(poly).distanceToPoint(at) < 200)
+    this.water = water.filter((poly) => new T.Box2().setFromPoints(poly.outline).distanceToPoint(at) < 200)
     this.tracks = tracks
     this.streets = roads
     this.houses = houses
@@ -466,7 +496,7 @@ export class Earth {
     this.clearDecor()
     const { meshes, clearSight } = landscape(this, at)
     this.clearSight = clearSight
-    this.decor.add(...meshes)
+    if (meshes.length) this.decor.add(...meshes)
     this.group.updateMatrixWorld(true)
     this.anchor.copy(at)
     this.horizon.update(this, at)

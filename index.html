@@ -19,6 +19,9 @@
       </button>
       <nav>
         <button class="panel" id="mapButton" aria-label="Map"><img src="/map.svg" alt="" /> Map</button>
+        <button class="panel round" id="light" title="Change light (L)" aria-label="Change light">
+          <i data-icon="sun"></i>
+        </button>
         <button class="panel round" id="sound" title="Turn sound on" aria-label="Turn sound on">
           <i data-icon="muted"></i>
         </button>
@@ -32,6 +35,27 @@
     <div id="readout" hidden></div>
     <div id="notice" role="status"></div>
     <div id="touch" aria-label="Drag to walk"><span></span></div>
+    <section id="handling" aria-label="Ride controls" hidden>
+      <button
+        class="panel"
+        id="pilot"
+        title="Pilot view (V)"
+        aria-label="Pilot view"
+        aria-pressed="false"
+        hidden
+      >
+        <i data-icon="camera"></i><kbd>V</kbd>
+      </button>
+      <button class="panel" id="roll" title="Roll (R)" hidden>
+        <i data-icon="roll"></i>Roll<kbd>R</kbd>
+      </button>
+      <button class="panel" id="drift" title="Hold to slide, release for a boost (X)" hidden>
+        <i data-icon="drift"></i>Drift<kbd>X</kbd>
+      </button>
+      <button class="panel" id="boost" title="Hold to boost (Shift)">
+        <i data-icon="boost"></i>Boost<kbd>Shift</kbd>
+      </button>
+    </section>
     <section id="transport" aria-label="Transport">
       <div id="rideActions">
         <button class="panel" hidden id="cruise" title="Change flying height (C)"></button>
@@ -94,8 +118,13 @@
       <p>On the globe, drag to rotate and tap to open the street map. Star a place to save it here.</p>
       <p>
         Fly with E to climb and Q to descend. Press C or tap the flight button to switch between cruising and
-        low paint runs. Use 1–7 to swap rides.
+        low paint runs. Press V or tap the camera for the pilot’s view. Tap Roll or press R for a spin.
       </p>
+      <p>
+        Use 1–8 to swap rides. Hold Shift or Boost to speed up. On the car or jet ski, hold X or Drift through
+        a turn until it glows gold. Release for a burst of speed.
+      </p>
+      <p>Choose Harbour on the map for a jet ski ride. Tap the sun or press L to change the light.</p>
       <p>Use the eraser to lift a splash, or undo with Z. Your fox and paint are saved in this browser.</p>
       <button class="primary" id="play">Let's play</button>
     </dialog>
@@ -125,6 +154,7 @@
       <div id="saved">
         <button id="home"><i data-icon="home"></i> Devonport</button
         ><button id="village"><i data-icon="store"></i> Village shops</button>
+        <button id="harbour"><i data-icon="sea"></i> Harbour</button>
         <button id="summit"><i data-icon="mountain"></i> Takarunga</button>
         <button id="railTrip"><i data-icon="train"></i> Wellington train</button
         ><button id="here"><i data-icon="here"></i> Find me</button>

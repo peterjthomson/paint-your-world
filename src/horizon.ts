@@ -1,3 +1,4 @@
+import { withWater } from './sky'
 import * as T from 'three'
 import { Utils, type VectorTileData, type ElevationPixels, roadKind, ROAD_WIDTHS } from 'three-map-terrain'
 import { dice } from './art'
@@ -318,7 +319,7 @@ function region(world: Earth, tile: Key, data: VectorTileData | null, pixels: El
   const texture = new T.CanvasTexture(canvas)
   texture.colorSpace = T.SRGBColorSpace
   texture.anisotropy = 4
-  const material = new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide })
+  const material = withWater(new T.MeshLambertMaterial({ map: texture, side: T.DoubleSide }))
   const surface = ground(width, z === 14 ? 128 : 96, height)
   const mesh = new T.Mesh(surface.geometry, material)
   const group = new T.Group()

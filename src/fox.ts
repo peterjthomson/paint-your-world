@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Mode } from './rides'
 import { texture } from './art'
 
 const fur = '#f87926',
@@ -242,6 +243,41 @@ export function makeFox() {
   oval(bag, gold, 0, -0.014, -0.163, 0.049, 0.05, 0.022)
   for (const s of [-1, 1])
     oval(bag, '#9e562f', s * 0.196, 0.07, 0.204, 0.047, 0.197, 0.295).rotation.z = -s * 0.17
+  // The strap and headset stay visible in the chase view. The glass is
+  // translucent so the fox can still blink when facing the camera.
+  const goggles = joint(head, 0, 0.036, 0)
+  const headset = joint(goggles, 0, 0, 0)
+  const strap = part(goggles, new T.CylinderGeometry(1, 1, 0.113, 48, 1, true), ink, 0, 0, 0)
+  strap.scale.set(0.611, 1, 0.512)
+  const buckle = part(goggles, new T.BoxGeometry(0.2, 0.137, 0.034), gold, 0, 0, -0.51)
+  part(buckle, new T.BoxGeometry(0.14, 0.08, 0.038), shirt, 0, 0, 0)
+  const glass = new T.MeshStandardMaterial({
+    color: '#64ddff',
+    roughness: 0.14,
+    transparent: true,
+    opacity: 0.31,
+    depthWrite: false,
+  })
+  for (const side of [-1, 1]) {
+    const lens = joint(goggles, side * 0.224, 0, 0.472)
+    lens.rotation.y = side * 0.34
+    const rim = part(lens, new T.TorusGeometry(0.16, 0.034, 10, 36), ink, 0, 0, 0.033)
+    rim.scale.x = 1.11
+    part(rim, new T.TorusGeometry(0.154, 0.015, 8, 36), gold, 0, 0, 0.028)
+    oval(lens, shirt, 0, 0, 0.059, 0.166, 0.148, 0.063).material = glass
+    oval(lens, cream, -0.061, 0.079, 0.114, 0.041, 0.014, 0.009).rotation.z = 0.51
+    oval(headset, ink, side * 0.574, 0.016, -0.055, 0.124, 0.188, 0.186)
+    oval(headset, shirt, side * 0.633, 0.016, -0.055, 0.102, 0.152, 0.155)
+    oval(headset, gold, side * 0.693, 0.016, -0.055, 0.058, 0.102, 0.099)
+  }
+  oval(goggles, gold, 0, 0.018, 0.544, 0.057, 0.023, 0.022)
+  const vest = joint(bounce, 0, 0.696, 0)
+  oval(vest, '#fb6f20', 0, 0, 0, 0.381, 0.304, 0.332)
+  for (const side of [-1, 1]) {
+    oval(vest, gold, side * 0.17, 0.019, 0, 0.121, 0.318, 0.319)
+    oval(vest, cream, side * 0.17, 0.11, -0.304, 0.064, 0.046, 0.017)
+  }
+  oval(vest, ink, 0, -0.094, 0, 0.385, 0.051, 0.343)
   const shadow = new T.Mesh(
     new T.CircleGeometry(0.47, 28),
     new T.MeshBasicMaterial({ color: 0x713927, transparent: true, opacity: 0.22, depthWrite: false }),
@@ -250,18 +286,39 @@ export function makeFox() {
   shadow.position.y = 0.025
   body.add(shadow)
   let step = 0
-  function update(time: number, dt: number, walk: number, cast: number, color: string) {
+  function update(
+    time: number,
+    dt: number,
+    walk: number,
+    cast: number,
+    color: string,
+    mode: Mode,
+    pace: number,
+    turn: number,
+  ) {
+    const flying = mode === 'Plane'
+    const jet = mode === 'Jet Ski'
+    goggles.visible = flying || jet
+    headset.visible = flying
+    vest.visible = jet || mode === 'Boat'
+    bag.visible = !vest.visible
+    shadow.visible = mode === 'Walk'
+    const wind = Math.min(1, pace)
+    bounce.rotation.x = (jet ? 0.2 : 0.075) * wind
+    bounce.rotation.z = (jet ? 0.21 : 0.12) * turn * wind
+    tail.position.y = jet ? 0.74 : 0.53
     step += dt * walk * 3.3
     const sway = walk ? Math.sin(step) : 0
     bounce.position.y = 0.014 * Math.sin(2.6 * time) + Math.abs(sway) * 0.055
-    head.rotation.y = 0.084 * Math.sin(1.62 * time)
+    head.rotation.y = 0.084 * Math.sin(1.62 * time) - 0.41 * turn * wind
     head.rotation.z = 0.041 * Math.cos(1.47 * time) - 0.1 * cast
     for (let i = 0; i < 2; i++) {
       legs[i].rotation.x = sway * (i ? 1 : -1) * 0.72
-      ears[i].rotation.x = Math.pow(Math.max(0, Math.sin(2.2 * time + i * 0.16)), 12) * 0.155 - 0.065
+      ears[i].rotation.x =
+        Math.pow(Math.max(0, Math.sin(2.2 * time + i * 0.16)), 12) * 0.155 - 0.065 - wind * 0.23
       eyes[i].scale.y = 1 - 0.95 * Math.pow(Math.max(0, Math.sin(1.75 * time)), 100)
     }
-    left.rotation.x = 0.64 * sway
+    left.rotation.x = mode === 'Walk' ? 0.64 * sway : -1.13
     right.rotation.z = cast * 0.58 - 0.06 + 0.07 * Math.sin(time * 3)
     brush.rotation.x = cast * 1.28
     for (const [i, star] of magic.entries()) {
@@ -270,7 +327,7 @@ export function makeFox() {
       star.scale.setScalar(0.03 + 0.104 * Math.pow(Math.sin(i * 1.84 + time * 3), 4))
     }
     paint.material.color.set(color)
-    tail.rotation.y = Math.sin(2.9 * time) * 0.28
+    tail.rotation.y = Math.sin(2.9 * time) * 0.28 - wind * 0.61 + turn * 0.23
     tail.rotation.z = 0.08 * Math.sin(time * 3.24)
   }
   const player = new T.Group()

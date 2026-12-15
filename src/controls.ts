@@ -22,6 +22,12 @@ import {
   LocateFixed,
   ArrowRight,
   BrushCleaning,
+  Camera,
+  Sun,
+  Wind,
+  Zap,
+  Rotate3D,
+  Waves,
 } from 'lucide'
 
 export const get = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E
@@ -48,6 +54,12 @@ export const icons = {
   here: LocateFixed,
   go: ArrowRight,
   clean: BrushCleaning,
+  camera: Camera,
+  sun: Sun,
+  drift: Wind,
+  boost: Zap,
+  roll: Rotate3D,
+  sea: Waves,
 }
 for (const element of document.querySelectorAll<HTMLElement>('[data-icon]')) {
   element.replaceWith(createElement(icons[element.dataset.icon as keyof typeof icons]))
@@ -123,15 +135,22 @@ export function lift() {
 }
 const stick = new T.Vector2()
 const keys = new Set<string>()
+const held = new Map<number, string>()
+export function boosting() {
+  return keys.has('ShiftLeft') || keys.has('ShiftRight') || Array.from(held.values()).includes('boost')
+}
+export function drifting() {
+  return keys.has('KeyX') || Array.from(held.values()).includes('drift')
+}
 export function steering() {
   const pressed = (...codes: string[]) => Number(codes.some((c) => keys.has(c)))
   const x = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft') + stick.x
   const z = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') + stick.y
-  return new T.Vector2(x, z).clampLength(0, 1)
+  return new T.Vector2(x, z).clampScalar(-1, 1)
 }
 export function movement() {
   const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.4 : 3.15
-  return steering().rotateAround(new T.Vector2(), -view.yaw).multiplyScalar(speed)
+  return steering().clampLength(0, 1).rotateAround(new T.Vector2(), -view.yaw).multiplyScalar(speed)
 }
 export function controls(click: (x: number, y: number) => void) {
   let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | undefined
@@ -165,6 +184,15 @@ export function controls(click: (x: number, y: number) => void) {
   game.onpointercancel = () => (drag = undefined)
   game.onwheel = (e) => {
     view.distance = T.MathUtils.clamp(view.distance + e.deltaY * 0.005, 3.8, 17)
+  }
+  for (const id of ['boost', 'drift']) {
+    const button = get(id)
+    button.onpointerdown = (e) => {
+      button.setPointerCapture(e.pointerId)
+      held.set(e.pointerId, id)
+    }
+    button.onlostpointercapture = (e) => held.delete(e.pointerId)
+    button.oncontextmenu = (e) => e.preventDefault()
   }
   const touch = get('touch')
   touch.onpointerdown = (e) => {
@@ -206,8 +234,12 @@ export function controls(click: (x: number, y: number) => void) {
     }
     if (e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
     if (e.repeat) return
-    if (/^Digit[1-7]$/.test(e.code)) (get('modes').children[Number(e.key) - 1] as HTMLButtonElement)?.click()
+    if (/^Digit[1-8]$/.test(e.code))
+      (get('modes').children[Number(e.code.slice(-1)) - 1] as HTMLButtonElement)?.click()
     if (e.code === 'KeyC' && !get('cruise').hidden) get('cruise').click()
+    if (e.code === 'KeyV' && !get('pilot').hidden) get('pilot').click()
+    if (e.code === 'KeyR' && !get('roll').hidden) get('roll').click()
+    if (e.code === 'KeyL') get('light').click()
     if (e.code === 'KeyM') get('mapButton').click()
     if (e.code === 'KeyZ') get('undo').click()
     if (e.code === 'KeyB' || e.code === 'Escape') tool('brush')
@@ -216,6 +248,8 @@ export function controls(click: (x: number, y: number) => void) {
   }
   window.onkeyup = (e) => keys.delete(e.code)
   window.onblur = () => {
+    held.clear()
+    stick.set(0, 0)
     keys.clear()
     drag = undefined
   }

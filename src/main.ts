@@ -1,9 +1,10 @@
 import * as T from 'three'
 import './style.css'
-import { Earth, home, type Place } from './earth'
+import { Earth, home, harbour, type Place } from './earth'
 import { makeFox } from './fox'
 import { navigate } from './navigation'
-import { sky } from './art'
+import { sky } from './sky'
+import { glow } from './landscape'
 import { controls, game, get, movement, settings, tell, view } from './controls'
 import { Rides, framing } from './rides'
 import { Paint } from './paint'
@@ -32,14 +33,15 @@ sun.shadow.mapSize.set(2048, 2048)
 sun.shadow.normalBias = 0.024
 sun.shadow.bias = -0.00025
 sun.shadow.radius = 3
-scene.add(sun, sun.target, new T.HemisphereLight(0xe5f1ff, 0xffe5db, 1.77))
-const clouds = sky(scene)
+const ambient = new T.HemisphereLight()
+scene.add(sun, sun.target, ambient)
+const daylight = sky(scene, sun, ambient, mist)
 const fox = makeFox()
 scene.add(fox.body)
 
 setupPalette()
-const paint = new Paint(scene, fox.body.position, fox.tip)
-const rides = new Rides(fox.body, fox.rider, paint, scene)
+const paint = new Paint(scene, fox.body, fox.tip)
+const rides = new Rides(fox.body, fox.rider, paint, scene, () => void travel(harbour, true))
 let earth: Earth,
   loading = false
 const position = fox.body.position
@@ -67,7 +69,7 @@ get('mapButton').onclick = get('place').onclick = async () => {
   }
 }
 get('minimap').onclick = () => get('mapButton').click()
-async function travel(place: Place, saved = false, rail = false) {
+async function travel(place: Place, saved = false, rail = false, restoredView?: typeof view) {
   if (loading) return
   get('place').disabled = get('mapButton').disabled = true
   loading = true
@@ -95,13 +97,25 @@ async function travel(place: Place, saved = false, rail = false) {
   view.yaw = 0.25
   view.pitch = 0.17
   view.distance = 6.5
-  snapCamera = true
+  if (restoredView) {
+    Object.assign(view, restoredView)
+    fox.body.rotation.y = view.yaw - 0.17
+  }
   get('name').textContent = place.name
   get('area').textContent = place.area
-  loading = false
-  get('place').disabled = get('mapButton').disabled = false
   tell('')
   if (rail) rides.choose('Train')
+  if (place === harbour) {
+    view.yaw = 2.16
+    if (earth.inWater(p)) rides.choose('Jet Ski')
+    else tell('Harbour water could not load')
+  }
+  // A brush click can land before the first animation frame after travel.
+  // Initialise the raycasting camera before accepting input at the new stop.
+  frameCamera(performance.now() / 1000, 0, true)
+  camera.updateMatrixWorld()
+  loading = false
+  get('place').disabled = get('mapButton').disabled = false
   persist()
 }
 
@@ -124,19 +138,21 @@ function walk(delta: number) {
 let cameraTilt = 0,
   cameraYaw = 0,
   cameraDistance = 0,
-  cameraHeight = 0,
-  snapCamera = true
-function frameCamera(time: number, dt: number) {
+  cameraHeight = 0
+function frameCamera(time: number, dt: number, snapCamera = false) {
   const plane = rides.mode === 'Plane'
-  const targetDistance = plane ? Math.max(view.distance, 6.7 / camera.aspect) : view.distance
+  const { pace, boost } = rides.motion
+  const targetDistance =
+    (plane ? Math.max(view.distance, 6.7 / camera.aspect) : view.distance) +
+    Math.min(1, pace) * 0.48 +
+    (boost ? 0.68 : 0)
   const focusHeight = framing[rides.mode][2]
-  const { pitch } = view
+  const pitch = Math.max(-0.075, view.pitch + rides.climb * 0.3 - Math.min(1, pace) * (plane ? 0.043 : 0.065))
   if (snapCamera) {
     cameraTilt = pitch
     cameraYaw = view.yaw
     cameraDistance = targetDistance
     cameraHeight = focusHeight
-    snapCamera = false
   }
   const angle = view.yaw - cameraYaw
   cameraYaw +=
@@ -149,9 +165,10 @@ function frameCamera(time: number, dt: number) {
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
   mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.0026 : 0.0016, 0.00025, Math.sqrt(high))
+  if (rides.mode === 'Jet Ski' || rides.mode === 'Boat') mist.density = 0.00031
   if (plane) mist.density = Math.min(mist.density, 0.00065)
-  const near = plane ? T.MathUtils.lerp(0.45, 1.8, high) : 0.18
-  const fov = plane ? 57 : rides.mode === 'Car' ? 60 : 55
+  const near = rides.pilot ? 0.21 : plane ? T.MathUtils.lerp(0.45, 1.8, high) : 0.18
+  const fov = (rides.pilot ? 74 : plane ? 57 : rides.mode === 'Car' ? 60 : 55) + pace * 3 + (boost ? 7 : 0)
   if (Math.abs(camera.near - near) > 0.01 || Math.abs(camera.fov - fov) > 0.01) {
     camera.near = near
     camera.fov = T.MathUtils.damp(camera.fov, fov, 8, dt)
@@ -182,6 +199,8 @@ function frameCamera(time: number, dt: number) {
   const boom = new T.Vector3(dx * Math.cos(cameraTilt), Math.sin(cameraTilt), dz * Math.cos(cameraTilt))
   camera.position.copy(focus).addScaledVector(boom, distance)
   camera.lookAt(focus)
+  camera.rotateZ(-rides.bank * (plane ? 0.16 : 0.07))
+  if (rides.pilot) rides.pilotView(camera)
   if (earth.clearSight?.(camera.position, focus, earth.hiddenTrees)) paint.syncTrees()
   earth.horizon.setVisibility(position, 2.6 / mist.density)
   // Keep the shadow map centred on the streets below during a climb.
@@ -194,11 +213,7 @@ function frameCamera(time: number, dt: number) {
   }
   sun.target.position.copy(position)
   sun.target.position.y -= rides.altitude
-  sun.position
-    .set(24, 33, 19)
-    .multiplyScalar(extent / 22)
-    .add(sun.target.position)
-  clouds(position, time)
+  glow.emissiveIntensity = daylight(position, time, extent)
   navigate(earth, position, yaw, rides, time)
 }
 
@@ -223,16 +238,21 @@ function frame(now: number) {
       () => tell('Check your connection to keep exploring'),
     )
   }
-  fox.update(time, delta, speed, paint.animate(delta), settings.color)
+  fox.update(
+    time,
+    delta,
+    speed,
+    paint.animate(delta),
+    settings.color,
+    rides.mode,
+    rides.motion.pace,
+    rides.motion.turn,
+  )
   earth.neighbours.update(earth, time)
   frameCamera(time, delta)
   renderer.render(scene, camera)
 }
 renderer.setAnimationLoop(frame)
 const stored = read<{ place: Place; view: typeof view } | null>('location', null)
-if (stored) {
-  void travel(stored.place, true).then(() => {
-    Object.assign(view, stored.view)
-    fox.body.rotation.y = view.yaw - 0.17
-  })
-} else void travel(home, true)
+if (stored) void travel(stored.place, true, false, stored.view)
+else void travel(home, true)

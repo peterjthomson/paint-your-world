@@ -1,7 +1,7 @@
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { get } from './controls'
-import { home, type Place } from './earth'
+import { harbour, home, type Place } from './earth'
 import { makeGlobe } from './globe'
 import { read, save } from './storage'
 
@@ -227,6 +227,7 @@ export function setupMap(
     select(current())
     pin?.remove()
   }
+  get('harbour').onclick = () => select(harbour)
   get('railTrip').onclick = () => select(station)
   get('home').onclick = () => select(home)
   get('village').onclick = () => select(village)
@@ -235,6 +236,7 @@ export function setupMap(
     if (!destination) return
     const exact =
       destination === home ||
+      destination === harbour ||
       destination === summit ||
       destination === station ||
       recent.includes(destination) ||

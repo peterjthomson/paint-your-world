@@ -45,6 +45,13 @@ test('climb above Devonport, bank, return to paint height and land', async ({ pa
   await expect(page.locator('#flow')).toHaveAttribute('aria-pressed', 'true', { timeout: 12000 })
   await page.keyboard.down('w')
   await expect.poll(async () => (await marks(page)).length).toBeGreaterThan(0)
+  await page.keyboard.down('d')
+  await page.keyboard.press('r')
+  await expect(page.locator('#roll')).toHaveClass(/engaged/)
+  const beforeRoll = (await marks(page)).length
+  await expect.poll(async () => (await marks(page)).length).toBeGreaterThan(beforeRoll + 2)
+  await snapshot('paint-roll')
+  await page.keyboard.up('d')
   await page.keyboard.up('w')
   await page.keyboard.press('Digit1')
   await expect(page.locator('#cruise')).toBeHidden()
@@ -91,7 +98,18 @@ test('all flight controls fit on a phone', async ({ browser, baseURL }, testInfo
   await expect(page.locator('#mapButton')).toBeEnabled()
   await page.locator('#toggleRide').tap()
   await page.locator('button[title=Plane]').tap()
-  const controls = ['cruise', 'flow', 'toggleRide', 'readout', 'minimap', 'touch', 'tools']
+  const controls = [
+    'cruise',
+    'flow',
+    'toggleRide',
+    'readout',
+    'minimap',
+    'touch',
+    'tools',
+    'boost',
+    'roll',
+    'pilot',
+  ]
   await expect(page.locator('#readout')).toBeVisible()
   for (const id of controls) {
     await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 })
