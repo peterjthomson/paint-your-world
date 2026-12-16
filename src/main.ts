@@ -10,7 +10,7 @@ import { Reef } from './reef'
 import { sky } from './sky'
 import { glow } from './landscape'
 import { controls, game, get, movement, settings, tell, view } from './controls'
-import { Rides, framing } from './rides'
+import { Rides, framing, type Flight } from './rides'
 import { Paint } from './paint'
 import { setupPalette } from './patterns'
 import { read, save } from './storage'
@@ -51,7 +51,7 @@ const rides = new Rides(
   player.rider,
   paint,
   scene,
-  (mode) => void travel(harbour, true, false, undefined, mode),
+  (mode, flight) => void travel(harbour, true, false, undefined, mode, flight),
 )
 let earth: Earth,
   loading = false
@@ -65,6 +65,7 @@ const studio = new Studio(
   () => !!earth && !loading,
   () => ({ earth, player: position }),
   () => {
+    rides.foot.reset()
     // Undo can restore a building where the player has since walked.
     const here = new T.Vector2(position.x, position.z)
     if (earth.blocked(here)) {
@@ -91,6 +92,8 @@ get('myHome').onclick = async () => {
     tell('Could not reach your cottage. Try again.')
     return
   }
+  rides.foot.reset()
+  rides.transfer.reset()
   const p = earth.landing(doorstep(h, 3.1))
   position.set(p.x, earth.floor(p.x, p.y) ?? 0, p.y)
   view.yaw = h.angle
@@ -150,6 +153,7 @@ async function travel(
   rail = false,
   restoredView?: typeof view,
   watercraft: 'Jet Ski' | 'Submarine' = 'Jet Ski',
+  flight?: Flight,
 ) {
   if (loading) return
   get('place').disabled = get('mapButton').disabled = true
@@ -188,7 +192,7 @@ async function travel(
   if (rail) rides.choose('Train')
   if (place === harbour) {
     view.yaw = 2.16
-    if (earth.inWater(p)) rides.choose(watercraft)
+    if (earth.inWater(p)) rides.choose(watercraft, flight)
     else tell('Harbour water could not load')
   }
   // A cottage can be selected before the first animation frame after travel.
@@ -200,22 +204,9 @@ async function travel(
   persist()
 }
 
-function walk(delta: number) {
-  const speed = movement()
-  const p = new T.Vector2(position.x, position.z)
-  const step = speed.clone().multiplyScalar(delta)
-  for (const coord of ['x', 'y'] as const) {
-    if (!step[coord]) continue
-    p[coord] += step[coord]
-    if (earth.blocked(p) || earth.ground(p.x, p.y) === undefined) p[coord] -= step[coord]
-  }
-  if (speed.lengthSq()) {
-    const target = Math.atan2(speed.x, speed.y) - player.body.rotation.y
-    player.body.rotation.y += Math.atan2(Math.sin(target), Math.cos(target)) * (1 - Math.exp(-17 * delta))
-    studio.explore(Math.hypot(p.x - position.x, p.y - position.z))
-    position.set(p.x, earth.floor(p.x, p.y) ?? position.y, p.y)
-  }
-  return speed.length()
+get('jump').onclick = () => {
+  if (!loading && rides.mode === 'Walk' && !rides.transfer.dropping && studio.screen === 'street')
+    rides.foot.jump()
 }
 let cameraTilt = 0,
   cameraYaw = 0,
@@ -234,6 +225,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   const { pace, boost } = rides.motion
   const transfer = rides.transfer
   const drop = transfer.dropping
+  const { airborne, swimming } = rides.foot
   const rush = transfer.pulse
   const targetDistance =
     (plane
@@ -243,11 +235,12 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
         : view.distance) +
     Math.min(1, pace) * 0.48 +
     (boost ? 0.68 : 0) +
-    rush * (drop ? 3.8 : 1.1)
-  const focusHeight = framing[rides.mode][2]
+    rush * (transfer.diving ? -1.85 : drop ? 3.8 : 1.1) +
+    (airborne ? 1.55 : 0)
+  const focusHeight = drop ? 1 : swimming ? 0.74 : airborne ? 1.16 : framing[rides.mode][2]
   const pitch = Math.max(
     -0.075,
-    (drop ? 0.53 + 0.33 * rush : view.pitch) +
+    (drop ? 0.53 + (transfer.diving ? 0.18 : 0.33) * rush : view.pitch + (airborne ? 0.27 : 0)) +
       rides.climb * 0.3 -
       Math.min(1, pace) * (plane ? 0.043 : 0.065),
   )
@@ -262,13 +255,15 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
     Math.atan2(Math.sin(angle), Math.cos(angle)) * (1 - Math.exp(-(rides.mode === 'Walk' ? 23 : 8) * dt))
   cameraHeight = T.MathUtils.damp(cameraHeight, focusHeight, 8, dt)
   cameraDistance = T.MathUtils.damp(cameraDistance, targetDistance, 7, dt)
-  const yaw = cameraYaw,
+  const yaw = cameraYaw + (transfer.diving ? 1.12 * rush : transfer.plunging ? -0.45 * rush : 0),
     distance = cameraDistance
   const focus = position.clone()
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
   mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.009 : 0.0021, 0.00025, Math.sqrt(high))
   if (
+    swimming ||
+    rides.foot.waterLeap ||
     rides.mode === 'Jet Ski' ||
     rides.mode === 'Boat' ||
     rides.mode === 'Hovercraft' ||
@@ -281,7 +276,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
     (rides.pilot ? 74 : plane ? 57 : rides.mode === 'Car' ? 60 : 55) +
     pace * 3 +
     (boost ? 7 : 0) +
-    rush * (drop ? 17 : 10)
+    rush * (transfer.diving ? 9 : drop ? 17 : 10)
   if (Math.abs(camera.near - near) > 0.01 || Math.abs(camera.fov - fov) > 0.01) {
     camera.near = near
     camera.fov = T.MathUtils.damp(camera.fov, fov, 8, dt)
@@ -295,12 +290,12 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   let tilt = -Infinity
   for (let d = 0.28; d < distance * Math.cos(pitch) + 0.3; d += 0.32) {
     check.set(position.x + dx * d, position.z + dz * d)
-    const building = earth.obstacle(check)
-    if (plane || drop) {
-      const roof = (earth.ground(check.x, check.y) ?? 0) + (building ? building.height + 3 : 0)
+    if (plane || drop || airborne || rides.foot.rooftop) {
+      const roof = earth.roofAt(check) ?? earth.ground(check.x, check.y) ?? 0
       if (roof > focus.y) tilt = Math.max(tilt, Math.min(1.36, Math.atan2(roof - focus.y + 1, d)))
       continue
     }
+    const building = earth.obstacle(check)
     if (!building) continue
     tilt = Math.max(
       tilt,
@@ -312,7 +307,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   const boom = new T.Vector3(dx * Math.cos(cameraTilt), Math.sin(cameraTilt), dz * Math.cos(cameraTilt))
   camera.position.copy(focus).addScaledVector(boom, distance)
   camera.lookAt(focus)
-  camera.rotateZ(-rides.bank * (plane ? 0.16 : 0.07))
+  camera.rotateZ(-rides.bank * (plane ? 0.16 : 0.07) - transfer.roll)
   if (rides.pilot) rides.pilotView(camera)
   if (earth.clearSight?.(camera.position, focus, earth.hiddenTrees)) paint.syncTrees()
   earth.horizon.setVisibility(position, 2.6 / mist.density)
@@ -322,7 +317,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   sun.target.position.copy(position)
   sun.target.position.y -= rides.altitude
   glow.emissiveIntensity = daylight(position, time, extent)
-  navigate(earth, position, yaw, rides, time)
+  navigate(earth, position, cameraYaw, rides, time)
 }
 
 controls(
@@ -381,10 +376,13 @@ function frame(now: number) {
     return
   }
   const walking = rides.mode === 'Walk' && !rides.transfer.dropping
-  if (walking && !loading) nearbyDoor()
-  const speed = loading || !walking ? 0 : walk(delta)
   if (!loading) {
-    if (!walking) rides.update(delta, time)
+    if (walking) {
+      const distance = rides.walk(delta, movement())
+      if (distance) studio.explore(distance)
+      if (rides.foot.action === 'walk') nearbyDoor()
+      else get('doorAction').hidden = true
+    } else rides.update(delta, time)
     earth.stream(
       position,
       () => paint.bind(earth),
@@ -395,13 +393,15 @@ function frame(now: number) {
   player.update(
     time,
     delta,
-    speed,
+    walking ? rides.foot.speed : 0,
     rides.mode,
     rides.motion.pace,
     rides.motion.turn,
     false,
     0,
     rides.transfer.dropping ? rides.transfer.progress : undefined,
+    walking ? rides.foot : undefined,
+    rides.transfer.diving,
   )
   earth.neighbours.update(earth, time)
   frameCamera(time, delta)
@@ -426,7 +426,7 @@ function frame(now: number) {
       earth,
       position,
       player.body.rotation.y,
-      rides.transfer.dropping ? 'Plane' : rides.mode,
+      rides.transfer.dropping ? 'Plane' : rides.foot.swimming || rides.foot.waterLeap ? 'Boat' : rides.mode,
       delta,
     )
   renderer.render(scene, camera)

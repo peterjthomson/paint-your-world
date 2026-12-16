@@ -350,6 +350,7 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   const rise = Math.min(3.25, w * (0.22 + 0.1 * rand()))
   const pitch = Math.atan2(rise, w / 2)
   const slope = Math.hypot(w / 2, rise) + 0.57
+  house.ridge = { y: base + h + rise + 0.16, slope: Math.tan(pitch) }
   if (house.turret !== undefined) {
     const floors = (two ? 2 : 1) + extra + 2
     const x = Math.max(0, w / 2 - 0.79),

@@ -153,6 +153,7 @@ export interface House {
   depth: number
   height: number
   small: boolean
+  ridge?: { y: number; slope: number }
   turret?: number
   extra?: number
   style?: number
@@ -523,6 +524,20 @@ export class Earth {
       ({ outline, holes, pool }) =>
         !(navigable && pool) && contains(outline, p) && !holes.some((hole) => contains(hole, p)),
     )
+  }
+  openWater(p: T.Vector2, floor = this.floor(p.x, p.y)) {
+    if (floor === undefined || !this.inWater(p, true)) return false
+    // A bridge over mapped water still has a walkable deck.
+    return floor - (this.ground(p.x, p.y) ?? floor) < 0.35
+  }
+  roofAt(p: T.Vector2) {
+    const h = this.obstacle(p)
+    if (!h) return
+    if ('ridge' in h && h.ridge) {
+      const x = (p.x - h.center.x) * Math.cos(h.angle) - (p.y - h.center.y) * Math.sin(h.angle)
+      return h.ridge.y - Math.abs(x) * h.ridge.slope
+    }
+    return (this.ground(p.x, p.y) ?? 0) + h.height
   }
   obstacle(p: T.Vector2) {
     for (const g of this.grids) {

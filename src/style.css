@@ -1286,3 +1286,96 @@ body[data-ride='Submarine'] #tools > :not(#palette) {
     radial-gradient(circle at 60% 74%, transparent 0 4px, #fff9 5px, transparent 7px) 0 0/164px 167px,
     linear-gradient(#d8fff1, #5bebe3ee 39%, #188ca9d9 58%, transparent);
 }
+
+#jump {
+  position: absolute;
+  right: var(--gap);
+  bottom: 124px;
+  min-height: 45px;
+  padding: 8px 14px;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 1000;
+  background: #ffcf59;
+  color: #58382a;
+  box-shadow:
+    0 3px #d28b32,
+    0 5px 15px #213b4840;
+  touch-action: manipulation;
+}
+#jump svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 3;
+}
+#jump kbd {
+  width: auto;
+  padding: 0 4px;
+  background: #fff7db;
+}
+body[data-foot='jump'] #jump {
+  background: #fd923e;
+  color: #522614;
+}
+body[data-foot='swim'] #jump {
+  background: #95eced;
+  color: #10556c;
+  box-shadow:
+    0 3px #2ca3ab,
+    0 5px 15px #213b4840;
+}
+#jump:disabled {
+  opacity: 0.6;
+}
+body[data-studio] #jump,
+body[data-transfer='skydive'] #jump {
+  display: none;
+}
+@media (min-width: 651px) and (max-width: 1229px) {
+  #jump {
+    bottom: 166px;
+    right: calc(var(--gap) + 83px);
+  }
+}
+@media (pointer: coarse), (max-width: 650px), (max-height: 590px) {
+  #jump {
+    bottom: max(24px, 6dvh);
+    min-height: 55px;
+  }
+  #jump kbd {
+    display: none;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  #jump {
+    bottom: 76px;
+    min-height: 45px;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  body:has(#lifeDock:not([hidden])) #minimap {
+    right: auto;
+    left: var(--gap);
+    top: 78px;
+  }
+  #jump {
+    right: var(--gap);
+    min-height: 48px;
+    padding: 8px 12px;
+    bottom: max(109px, 13dvh);
+  }
+  body:has(#invitation:not([hidden])) #jump {
+    bottom: max(125px, 15dvh);
+  }
+}
+@media (min-width: 1230px) and (max-height: 795px) {
+  #jump {
+    right: calc(var(--gap) + 84px);
+  }
+}
+
+@media (max-height: 630px) and (orientation: portrait) {
+  body[data-ride='Walk'] #lifeDock {
+    top: min(44dvh, calc(100dvh - 321px));
+  }
+}

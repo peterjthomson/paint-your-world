@@ -51,7 +51,51 @@ export class Wake {
     const path: { point: T.Vector3; width: T.Vector3; age: number }[] = []
     return { mesh, positions, colors, side, path }
   })
+  private rings = Array.from({ length: 5 }, () => {
+    const mesh = new T.Mesh(
+      new T.RingGeometry(0.946, 1, 48),
+      new T.MeshBasicMaterial({
+        color: '#ebffff',
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+      }),
+    )
+    mesh.rotation.x = -Math.PI / 2
+    return { mesh, age: 0, radius: 0 }
+  })
+  private ripple = 0
+  private ringAt(p: T.Vector3, radius: number) {
+    const ring = this.rings[this.ripple++ % this.rings.length]
+    ring.radius = radius
+    ring.age = 0
+    ring.mesh.position.copy(p).y += 0.115
+    ring.mesh.visible = true
+  }
+  burst(p: T.Vector3, wet: boolean, strength = 1) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (wet) this.ringAt(p, 3.45 * strength)
+    for (let i = 0; i < (wet ? 108 : 44) * strength; i++) {
+      const drop = this.drops[this.next++ % count]
+      const a = i * 2.4,
+        r = 0.42 + Math.random() * 0.48
+      const force = (1 + Math.random() * 4) * strength
+      drop.pos.set(p.x + Math.cos(a) * r, p.y + 0.14, p.z + Math.sin(a) * r)
+      drop.velocity.set(
+        Math.cos(a) * force,
+        (wet ? 9 : 4) * (0.38 + Math.random() * 0.62) * strength,
+        Math.sin(a) * force,
+      )
+      drop.gravity = 17
+      drop.age = 0
+      drop.life = 0.5 + Math.random() * 0.6
+      drop.size = strength * (0.055 + Math.random() * 0.138)
+      drop.tint.copy(i % 3 === 0 ? white : wet ? foam : gold)
+    }
+  }
+  private rippleTime = 0
   constructor(scene: T.Scene) {
+    scene.add(...this.rings.map((r) => r.mesh))
     this.spray.frustumCulled = false
     scene.add(this.spray, ...this.ribbons.map((r) => r.mesh))
     this.clear()
@@ -61,17 +105,33 @@ export class Wake {
       r.path.length = 0
       r.mesh.visible = false
     }
+    for (const r of this.rings) r.mesh.visible = false
+    this.rippleTime = 0
     this.spray.count = 0
     this.emitted = 0
     this.drops.forEach((d) => (d.life = 0))
   }
-  update(player: T.Group, mode: Mode, motion: Motion, rolling: boolean, dt: number) {
-    const sea = mode === 'Jet Ski' || mode === 'Boat' || mode === 'Hovercraft'
+  update(player: T.Group, mode: Mode, motion: Motion, rolling: boolean, dt: number, swimming = false) {
+    const moving = swimming && motion.speed > 0.1
+    if (swimming && (this.rippleTime -= dt) <= 0) {
+      this.ringAt(player.position, moving ? 1.46 : 1.1)
+      this.rippleTime = moving ? 0.29 : 0.75
+    }
+    for (const ring of this.rings) {
+      if (!ring.mesh.visible) continue
+      const t = Math.min(1, (ring.age += dt))
+      ring.mesh.material.opacity = 0.72 * (1 - t)
+      ring.mesh.scale.setScalar(0.28 + ring.radius * Math.sqrt(t))
+      ring.mesh.visible = t < 1
+    }
+    const sea = swimming || mode === 'Jet Ski' || mode === 'Boat' || mode === 'Hovercraft'
     const flying = mode === 'Plane'
     const sliding = motion.drift && Math.abs(motion.slip) > 0.17
     const active =
-      motion.pace > 0.1 && (sea || (flying && (motion.boost || rolling || Math.abs(motion.turn) > 0.35)))
-    const pace = Math.min(motion.pace, 1.6)
+      !swimming &&
+      motion.pace > 0.1 &&
+      (sea || (flying && (motion.boost || rolling || Math.abs(motion.turn) > 0.35)))
+    const pace = swimming ? Math.min(0.25, motion.speed / 14) : Math.min(motion.pace, 1.6)
     const lifetime = sea ? 0.8 : 0.47
     for (const { path, mesh, positions, colors, side } of this.ribbons) {
       for (const item of path) item.age += dt
@@ -108,7 +168,7 @@ export class Wake {
       mesh.geometry.setDrawRange(0, 6 * (path.length - 1))
     }
 
-    if (!flying && (sea || sliding || motion.boost)) {
+    if (!flying && mode !== 'Submarine' && (sea || sliding || motion.boost)) {
       this.emitted += dt * (sea ? 178 : 103) * pace
       while (this.emitted >= 1) {
         this.emitted--
@@ -116,12 +176,12 @@ export class Wake {
         const side = this.next % 2 ? 1 : -1
         const spark = motion.boost || motion.charge >= 1
         d.pos
-          .set(side * (sea ? 0.47 : mode === 'Car' ? 0.81 : 0.28), 0.2, sea ? -0.84 : -0.94)
+          .set(side * (sea ? 0.47 : mode === 'Car' ? 0.81 : 0.28), 0.2, swimming ? 0.1 : sea ? -0.84 : -0.94)
           .applyQuaternion(player.quaternion)
           .add(player.position)
         const spread = (0.65 + Math.random()) * (sliding ? 4.5 : 2.5)
         d.velocity
-          .set(side * spread, Math.random() * (sea ? 4.9 : 3.8), -Math.random() * 3)
+          .set(side * spread, Math.random() * (swimming ? 1.8 : sea ? 4.9 : 3.8), -Math.random() * 3)
           .applyQuaternion(player.quaternion)
         d.age = 0
         d.gravity = sea ? 10 : 5

@@ -1,14 +1,30 @@
-# Create & Explore by Fox V3.5
+# Create & Explore by Fox V3.6
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
 
+## Rooftop runs and dolphin leaps
+
+On foot, tap **Jump** or press **Space**. Steer with the stick or movement keys. Tap again in midair for a bigger leap with a forward flip. For the most height, time the second tap near the top of the first jump. Hold a direction to clear the street, then let go to shorten your glide. Try landing on the red cottage roof diagonally ahead and left of the starting point in Devonport.
+
+![Somersaulting above Buchanan Street](docs/leap.jpg)
+
+Walk into open water or choose **Walk** over the harbour. Your animal puts on goggles and a life jacket and starts to swim. Use the same controls to paddle, tap **Dolphin leap** or press **Space** to flip above the waves, and swim to shore to walk again. Mapped pools and bridge decks stay walkable.
+
+![Paddling towards Auckland with a trail of ripples](docs/swimming.jpg)
+
 ## From the road to the reef
+
+For a quick trip, start in Devonport and choose **Jet Ski** (8) to reach the harbour. Switch to **Plane** (7), climb above the water and choose **Submarine** (U). The plane banks away as your animal spreads its arms, tips into a dive and splashes into the harbour. Follow the bubbles down to the fish on the reef. Choose **Walk** (1) to pop back up for a swim.
+
+![Diving out of the plane above the harbour](docs/plunge.jpg)
+
+Each switch combines the departure and arrival. Try a scooter tailwhip into a bike wheelie, a quad jump into a drifting car, or a spinning hovercraft into a jet ski carve. The train rolls into position, the boat rocks over a wave and the plane banks as it lifts away.
 
 Take the **Quad bike** down Buchanan Street, keep moving and switch to **Hovercraft**. The quad turns tightly and leaves two strips of tyre prints. The hovercraft slides farther and carries you across the shoreline. Both can drift and boost.
 
 ![Hovering above the street on a cushion of air](docs/hovercraft.jpg)
 
-Fly up over the rooftops in the **Plane** and choose **Walk** or another ride. Watch your character jump, open a striped parachute and glide down to the next ride. Changing rides keeps some of your speed within the new vehicle's limits. Reduced motion skips the jump and the camera rush.
+Over land, fly up over the rooftops in the **Plane** and choose **Walk** or a ground vehicle. Watch your character jump, open a striped parachute and glide down to the next ride. Changing rides keeps some of your speed within the new vehicle's limits. The device’s reduced motion setting skips ride animations, camera rush and somersaults. Jumps still work.
 
 ![A striped parachute opens over Devonport](docs/skydive.jpg)
 
@@ -123,7 +139,7 @@ Open the local address shown by Vite. No API key, database or account is needed.
 
 ## Play
 
-- Walk with **WASD** or the arrows. Hold **Shift** to run. On a touch screen, drag the stick.
+- Walk with **WASD** or the arrows. Hold **Shift** to run. On a touch screen, drag the stick. Tap **Jump** or press **Space** once to jump and again in the air to leap.
 - Drag the scene to look around and scroll to zoom. The compass and north-up minimap follow the camera. Moving in a steerable vehicle gently brings the camera back behind you.
 - Tap the minimap or **Map**, or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
 - Try **Village shops** for the shopfronts or **Takarunga** for Mount Victoria. Use **Devonport** to return to Buchanan Street.
@@ -168,7 +184,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, rooftop landings, swimming, the dive from plane to reef, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 

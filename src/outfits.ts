@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { Foot } from './foot'
 import { dice, texture } from './art'
 import {
   cream,
@@ -435,6 +436,8 @@ export function dressBody(body: T.Group, torso: T.Group, look: Look, density: nu
     riding: boolean,
     cupped: number,
     drop?: number,
+    foot?: Foot,
+    diving = false,
   ) => {
     for (const { leg, knee, s, shoulder, elbow, hold, hand } of legs) {
       const swing = moving ? Math.sin(phase) * s : 0
@@ -459,11 +462,32 @@ export function dressBody(body: T.Group, torso: T.Group, look: Look, density: nu
       shoulder.rotation.z = s * (look.outfit === 'Robe' ? 0.343 : 0.257)
       if (drop !== undefined) {
         const open = T.MathUtils.smoothstep(drop, 0.19, 0.41)
-        const airborne = 1 - T.MathUtils.smoothstep(drop, 0.83, 1)
+        const airborne = diving ? 1 : 1 - T.MathUtils.smoothstep(drop, 0.83, 1)
         shoulder.rotation.z = s * T.MathUtils.lerp(0.257, 1.44 + 0.91 * open, airborne)
         shoulder.rotation.x *= 1 - airborne
         knee.rotation.x = 0.59 * airborne
         leg.rotation.x = airborne * (0.35 - 0.81 * open)
+        if (diving) {
+          shoulder.rotation.z = s * (1.46 + open * 1.48)
+          elbow.rotation.x = -0.14
+          leg.rotation.x = knee.rotation.x = 0.24 * (1 - open)
+        }
+      } else if (foot?.swimming) {
+        const phase = time * (moving ? 6.4 : 2.48) + (s > 0 ? 0 : Math.PI)
+        shoulder.rotation.x = moving ? -phase : -0.63 + 0.51 * Math.sin(phase)
+        shoulder.rotation.z = s * (moving ? 0.49 : 1.02 + 0.23 * Math.cos(phase))
+        elbow.rotation.x = -0.54 - 0.33 * Math.cos(phase)
+        leg.rotation.x = 0.5 + 0.32 * Math.sin(phase)
+        knee.rotation.x = 0.35 + 0.3 * Math.cos(phase)
+      } else if (foot?.airborne) {
+        const tuck = foot.flip ? 1 : 0
+        leg.rotation.x = -0.65 - 0.66 * s - 0.5 * tuck
+        knee.rotation.x = 1.17 - 0.28 * s + 0.34 * tuck
+        shoulder.rotation.x = s * 0.87 - 0.46
+        shoulder.rotation.z = s * (1.18 - 0.64 * tuck)
+      } else if (foot?.impact) {
+        leg.rotation.x -= 0.66 * foot.impact
+        knee.rotation.x += 1.32 * foot.impact
       }
       hand.rotation.z = -s * (0.159 + 0.228 * cupped)
       hand.position.y = look.outfit === 'Robe' ? -0.31 - 0.019 * cupped : -0.266

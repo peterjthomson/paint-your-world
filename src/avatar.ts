@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Mode } from './rides'
+import type { Foot } from './foot'
 import { life, type Look } from './life'
 import {
   cream,
@@ -174,14 +175,19 @@ function model(look: Look, density: number) {
     sitting = false,
     closeUp = 0,
     drop?: number,
+    foot?: Foot,
+    diving = false,
   ) {
-    const flying = mode === 'Plane'
+    const swimming = foot?.swimming ?? false
+    const jumping = foot?.airborne ?? false
+    const waterGear = swimming || foot?.waterLeap === true
+    const flying = mode === 'Plane' && drop === undefined
     const jet = mode === 'Jet Ski' || mode === 'Hovercraft' || mode === 'Quad bike'
-    goggles.visible = flying || jet
+    goggles.visible = flying || jet || waterGear || diving
     headset.visible = flying
-    vest.visible = (jet && mode !== 'Quad bike') || mode === 'Boat'
+    vest.visible = waterGear || (((jet && mode !== 'Quad bike') || mode === 'Boat') && drop === undefined)
     bag.visible = !vest.visible && outfit === 'Coat'
-    shadow.visible = mode === 'Walk'
+    shadow.visible = mode === 'Walk' && !swimming && !jumping
     const wind = Math.min(1, pace)
     bounce.rotation.x = (jet ? 0.2 : 0.075) * wind
     bounce.rotation.z = (jet ? 0.21 : 0.12) * turn * wind
@@ -189,16 +195,29 @@ function model(look: Look, density: number) {
     const raisedTail = flying || jet || mode === 'Boat'
     tail.position.y = raisedTail ? 0.84 : 0.668
     step += dt * Math.min(walk * 2.92, 14.8)
-    const sway = walk ? Math.sin(step) : 0
+    const sway = walk && !jumping ? Math.sin(step) : 0
+    const stroke = swimming ? 0.49 + 0.34 * Math.min(1, walk / 2.4) : 0
+    const flip = foot?.flip && !matchMedia('(prefers-reduced-motion: reduce)').matches ? foot.flip : 0
+    const lean = flip + stroke + (jumping ? 0.22 : 0)
+    // Pivot around the hips, leaving eyes and ears above the water.
+    body.rotation.x = lean
+    body.position.set(
+      0,
+      0.91 * (1 - Math.cos(lean)) -
+        (swimming ? 0.98 - 0.053 * Math.cos(4.8 * time) : (foot?.impact ?? 0) * 0.155),
+      -0.91 * Math.sin(lean),
+    )
     bounce.position.y = 0.014 * Math.sin(2.6 * time) + Math.abs(sway) * 0.055
     const cupped = wish ? closeUp : 0
     wish?.(time, cupped)
     head.rotation.x = -0.073 + 0.02 * Math.cos(time * 1.94) + 0.106 * cupped
     head.rotation.y = 0.084 * Math.sin(1.62 * time) - 0.41 * turn * wind
     head.rotation.z = 0.041 * Math.cos(1.47 * time)
-    pose(time, step, !!walk, sitting, mode !== 'Walk', cupped, drop)
+    head.rotation.x -= stroke * 0.89
+    if (swimming) bounce.rotation.z = 0.12 * Math.sin(time * 6)
+    pose(time, step, !!walk, sitting, mode !== 'Walk', cupped, drop, foot, diving)
     expression(time, wind, turn, cupped)
-    tail.visible = !sitting
+    tail.visible = !sitting && !swimming
     shadow.visible &&= !sitting && drop === undefined
     tail.rotation.y = Math.sin(2.9 * time) * 0.28 - wind * 0.61 + turn * 0.23
     tail.rotation.z = 0.08 * Math.sin(time * 3.24) - (raisedTail ? 0.26 : 0)

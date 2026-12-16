@@ -20,6 +20,7 @@ import {
 import { boosting, drifting, get, settings, tell, tool, view, steering, lift, lastLook } from './controls'
 import { home, nearest, type Earth, type Street } from './earth'
 import { Transfer } from './transfer'
+import { Foot } from './foot'
 import { Motion } from './motion'
 import { cockpit } from './cockpit'
 import { Wake } from './wake'
@@ -376,10 +377,13 @@ function tangent(segment: Street) {
   return segment.b.clone().sub(segment.a).normalize()
 }
 
+export type Flight = { height: number; speed: number }
+
 export class Rides {
   mode: Mode = 'Walk'
   painting = true
   readonly transfer: Transfer
+  readonly foot = new Foot()
   depth = 0
   private targetDepth = 0
   get submerged() {
@@ -392,8 +396,9 @@ export class Rides {
   private heading = 0
   altitude = 0
   motion = new Motion()
+  private fallSpeed = 0
   get velocity() {
-    return Math.abs(this.motion.speed)
+    return this.transfer.dropping ? this.fallSpeed : Math.abs(this.motion.speed)
   }
   private wake: Wake
   private panel = cockpit()
@@ -468,13 +473,16 @@ export class Rides {
     private rider: T.Group,
     private paint: Paint,
     scene: T.Scene,
-    private launch: (watercraft: 'Jet Ski' | 'Submarine') => void,
+    private launch: (watercraft: 'Jet Ski' | 'Submarine', flight?: Flight) => void,
   ) {
     this.transfer = new Transfer(player, rider)
     this.wake = new Wake(scene)
     player.add(this.panel.group)
     get('pilot').onclick = () => {
-      if (this.mode === 'Plane') this.setPilot(!this.pilot)
+      if (this.mode === 'Plane') {
+        this.transfer.reset()
+        this.setPilot(!this.pilot)
+      }
     }
     get('roll').onclick = () => {
       if (this.mode !== 'Plane' || this.rolling) return
@@ -496,7 +504,10 @@ export class Rides {
       const caption = document.createElement('span')
       caption.textContent = name
       button.append(createElement(modes[name]), caption)
-      button.onclick = () => this.choose(name)
+      button.onclick = () => {
+        if (this.mode === name) get('transport').classList.remove('expanded')
+        else this.choose(name)
+      }
       this.buttons.set(name, button)
       get('modes').append(button)
     }
@@ -528,6 +539,7 @@ export class Rides {
   private refresh() {
     for (const [name, button] of this.buttons) button.setAttribute('aria-pressed', String(this.mode === name))
     get('handling').hidden = this.mode === 'Walk'
+    get('jump').hidden = this.mode !== 'Walk'
     get('tools').hidden = this.mode === 'Walk'
     get('lifeDock').hidden = this.mode !== 'Walk'
     if (this.mode !== 'Walk') get('doorAction').hidden = true
@@ -547,12 +559,23 @@ export class Rides {
     get('flow').replaceChildren(createElement(Waves), effect[this.mode] + (active ? ' on' : ' off'))
     get('flow').setAttribute('aria-pressed', String(active))
   }
-  choose(name: Mode) {
+  choose(name: Mode, flight?: Flight) {
     if (!this.world) return
     const p = this.p
     const from = this.mode
-    const carried = this.motion.speed
-    const skydive = from === 'Plane' && name !== 'Plane' ? this.altitude : 0
+    const carried = flight?.speed ?? this.motion.speed
+    const turn = this.motion.turn
+    const breach = this.submerged
+    const previous = this.vehicles.get(from)?.group
+    const leaving =
+      from !== 'Walk' && previous?.visible && !this.transfer.dropping
+        ? { mode: from, group: previous }
+        : undefined
+    const takeoff =
+      from === 'Walk' && (this.foot.airborne || this.foot.rooftop)
+        ? Math.max(0, p.y - (this.world.floor(p.x, p.z) ?? p.y))
+        : 0
+    const skydive = flight?.height ?? (from === 'Plane' && name !== 'Plane' ? Math.max(1, this.altitude) : 0)
     if ((name === 'Jet Ski' || name === 'Submarine') && !this.world.inWater(new T.Vector2(p.x, p.z), true)) {
       // From the starter village go straight to the harbour. Elsewhere
       // stay local and look for an open stretch of water near the player.
@@ -576,14 +599,19 @@ export class Rides {
       }
       if (!launch) {
         get('transport').classList.remove('expanded')
-        if (name === 'Submarine' || this.world.project(home).distanceTo(origin) < 1500) this.launch(name)
+        if (name === 'Submarine' || this.world.project(home).distanceTo(origin) < 1500)
+          this.launch(name, skydive ? { height: skydive, speed: carried } : undefined)
         else tell('Find open water or choose Harbour on the map')
         return
       }
       p.x = launch.x
       p.z = launch.y
     }
-    if (this.mode === 'Plane' && name !== 'Plane' && this.world.blocked(new T.Vector2(p.x, p.z))) {
+    if (
+      (from === 'Plane' || from === 'Walk') &&
+      name !== 'Plane' &&
+      this.world.blocked(new T.Vector2(p.x, p.z))
+    ) {
       const point = this.world.landing(new T.Vector2(p.x, p.z))
       if (this.world.blocked(point)) {
         tell('Fly over an open spot to land')
@@ -595,6 +623,9 @@ export class Rides {
     this.paint.stopTrail()
     if (this.pilot) this.setPilot(false)
     this.transfer.reset()
+    this.fallSpeed = 0
+    this.foot.reset(this.player.rotation.y, name === 'Walk' && !skydive && from !== 'Walk' ? carried : 0)
+    delete document.body.dataset.foot
     this.depth = 0
     this.targetDepth = name === 'Submarine' ? 12 : 0
     this.mode = name
@@ -716,14 +747,59 @@ export class Rides {
     }
     if (from !== name) {
       if (skydive) this.player.rotation.y = this.heading + Math.PI
-      this.transfer.begin(skydive, this.vehicles.get(name)?.group)
+      const water =
+        this.world.openWater(new T.Vector2(p.x, p.z)) &&
+        ['Walk', 'Submarine', 'Jet Ski', 'Boat', 'Hovercraft', 'Plane'].includes(name)
+      this.transfer.begin({
+        mode: name,
+        height: skydive,
+        water,
+        breach,
+        turn,
+        vehicle: this.vehicles.get(name)?.group,
+        leaving,
+      })
+      if (this.transfer.launching) {
+        const floor = p.y - this.altitude
+        this.altitude = Math.max(0.6, takeoff)
+        this.flightY = p.y = floor + this.altitude
+      }
+      if (water && !skydive) this.wake.burst(p, true, breach ? 1.25 : 0.78)
       if (this.transfer.dropping) {
         p.y += skydive
         this.altitude = skydive
-        tell('Skydive!', 1300)
+        tell(
+          this.transfer.diving ? (name === 'Submarine' ? 'Dive to the reef!' : 'Splashdown!') : 'Skydive!',
+          1300,
+        )
       }
     }
     this.refresh()
+  }
+  walk(dt: number, input: T.Vector2) {
+    this.transfer.update(dt)
+    const { foot, player, world, p, motion } = this
+    const action = foot.action
+    const distance = foot.step(world, p, input, player.rotation.y, dt)
+    motion.speed = foot.speed
+    if (input.lengthSq()) {
+      const target = Math.atan2(input.x, input.y) - player.rotation.y
+      player.rotation.y += Math.atan2(Math.sin(target), Math.cos(target)) * (1 - Math.exp(-17 * dt))
+    }
+    if (foot.splash && !this.transfer.water) this.wake.burst(p, true, foot.splash)
+    else if (action !== foot.action && (foot.action === 'jump' || foot.action === 'flip' || foot.impact > 0))
+      this.wake.burst(p, false, foot.action === 'flip' ? 0.96 : 0.66)
+    this.wake.update(player, 'Walk', motion, false, dt, foot.swimming)
+    if (document.body.dataset.foot !== foot.action) {
+      document.body.dataset.foot = foot.action
+      get('toggleRide').replaceChildren(
+        createElement(foot.swimming ? Waves : modes.Walk),
+        foot.swimming ? 'Swim' : 'Walk',
+      )
+      get('jumpLabel').textContent = foot.swimming ? 'Dolphin leap' : foot.airborne ? 'Leap' : 'Jump'
+      get('jump').disabled = foot.action === 'flip'
+    }
+    return distance
   }
   private follow(distance: number) {
     const p = new T.Vector2(this.p.x, this.p.z)
@@ -820,6 +896,7 @@ export class Rides {
     const input = steering()
     if (this.transfer.dropping) {
       const t = this.transfer.progress
+      const previous = p.clone()
       const lift = this.transfer.update(dt)
       const glide = (Math.min(16, Math.abs(motion.speed)) + 2.4) * (1 - t)
       if (mode !== 'Train') {
@@ -830,6 +907,7 @@ export class Rides {
         if (
           !world.blocked(next) &&
           world.ground(next.x, next.y) !== undefined &&
+          (!this.transfer.water || world.openWater(next)) &&
           (!(mode === 'Jet Ski' || mode === 'Submarine') || world.inWater(next, true))
         ) {
           p.x = next.x
@@ -838,8 +916,16 @@ export class Rides {
       }
       const floor = world.floor(p.x, p.z) ?? p.y - this.altitude
       p.y = floor + lift
+      // The ride's throttle can be at zero while the diver is accelerating.
+      this.fallSpeed = dt > 0 ? p.distanceTo(previous) / dt : 0
       this.altitude = lift
-      if (!this.transfer.dropping && mode === 'Walk') motion.stop()
+      if (!this.transfer.dropping) {
+        if (mode === 'Walk') {
+          this.foot.reset(this.player.rotation.y, motion.speed * 0.52)
+          motion.stop()
+        }
+        this.wake.burst(p, this.transfer.water, this.transfer.water ? 1.36 : 0.91)
+      }
       return
     }
     this.transfer.update(dt)
@@ -900,7 +986,8 @@ export class Rides {
       // Ease world height towards the desired clearance. Following each
       // terrain sample directly would shake the plane over hills and piers.
       const climb = T.MathUtils.clamp((floor + target - this.flightY) * 3, -58, 58)
-      this.flightY = Math.max(floor + Math.max(6, height + 3), this.flightY + climb * dt)
+      const runway = this.transfer.launching && !height
+      this.flightY = Math.max(floor + (runway ? 0.6 : Math.max(6, height + 3)), this.flightY + climb * dt)
       this.altitude = this.flightY - floor
       this.bank = motion.turn * (0.26 + pace * 0.68)
       this.climb = T.MathUtils.damp(this.climb, -climb * 0.007, 4, dt)
@@ -963,7 +1050,11 @@ export class Rides {
         if (axis) this.targetDepth = T.MathUtils.clamp(this.targetDepth - axis * dt * 7, 0, 15)
         if (was !== Boolean(this.targetDepth)) this.refresh()
         const delta = this.targetDepth - this.depth
-        this.depth += T.MathUtils.clamp(delta, -dt * 5, dt * 5)
+        // Give the surface spray a beat, then follow the diver down.
+        const sink = this.transfer.plunging
+          ? 11.5 * T.MathUtils.smoothstep(this.transfer.progress, 0.095, 0.31)
+          : 5
+        this.depth += T.MathUtils.clamp(delta, -dt * 5, dt * sink)
         this.player.rotation.x = T.MathUtils.damp(
           this.player.rotation.x,
           T.MathUtils.clamp(delta * 0.105, -0.352, 0.352),
@@ -990,7 +1081,7 @@ export class Rides {
     if (active && moving)
       this.paint.drive(mode, plane || guided ? this.heading : course, dt, !!input.y || motion.boost)
     else this.paint.stopTrail()
-    if (!sub) this.wake.update(this.player, mode, motion, this.rolling, dt)
+    this.wake.update(this.player, mode, motion, this.rolling, dt)
     get('boost').classList.toggle('engaged', motion.boost)
     get('drift').classList.toggle('engaged', motion.drift)
     get('drift').classList.toggle('ready', motion.charge >= 1)

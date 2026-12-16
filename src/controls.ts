@@ -13,6 +13,7 @@ import {
   Undo2,
   Eraser,
   ChevronUp,
+  ChevronsUp,
   MousePointerClick,
   Mouse,
   Check,
@@ -49,6 +50,7 @@ export const icons = {
   undo: Undo2,
   eraser: Eraser,
   up: ChevronUp,
+  jump: ChevronsUp,
   click: MousePointerClick,
   mouse: Mouse,
   check: Check,
@@ -251,9 +253,12 @@ export function controls(
       return
     }
     keys.add(e.code)
-    if (e.code === 'Space' && (!get('flow').hidden || !get('cruise').hidden)) {
+    if (e.code === 'Space') {
       e.preventDefault()
-      if (!e.repeat && !get('flow').hidden) get('flow').click()
+      if (!e.repeat && !document.body.matches('[data-transfer="skydive"]')) {
+        if (!get('jump').hidden) get('jump').click()
+        else if (!get('flow').hidden) get('flow').click()
+      }
       return
     }
     if (e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
