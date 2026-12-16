@@ -1,0 +1,289 @@
+body.starting > :not(#cinema) {
+  visibility: hidden;
+}
+body.starting:not(:has(#cinema[open]))::after {
+  content: 'Loading Create & Explore…';
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #244451;
+}
+#cinema {
+  width: fit-content;
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: 14px;
+  background: #fffbef;
+  border-radius: 32px;
+  color: #244451;
+  box-shadow: 0 14px 70px #0b182969;
+}
+#cinema::backdrop {
+  background: #15334bbd;
+  backdrop-filter: blur(13px);
+}
+#cinema[open] {
+  display: flex;
+  gap: 18px;
+}
+#screen {
+  position: relative;
+  height: min(86dvh, 820px, calc((95vw - 457px) * 16 / 9));
+  aspect-ratio: 9/16;
+  align-self: center;
+  flex: none;
+  border-radius: 21px;
+  overflow: hidden;
+  background: #152e3d;
+}
+#screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#startClip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  align-items: flex-end;
+  padding-bottom: 16%;
+}
+#startClip svg {
+  background: #fffcf4;
+  box-shadow:
+    0 3px 0 #e6dcc6,
+    0 6px 28px #132a4566;
+  width: clamp(56px, 9dvh, 74px);
+  height: auto;
+  border-radius: 50%;
+  padding: 18px 16px 18px 20px;
+  color: #116f6b;
+  fill: currentColor;
+}
+#startClip:focus-visible {
+  outline-offset: -5px;
+}
+#reels {
+  width: 381px;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 6px 0 0;
+  justify-content: center;
+}
+.cinemaTop {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 0 14px;
+}
+#cinemaTitle {
+  margin: 0;
+}
+#leaveClips {
+  margin-left: auto;
+  background: #ece9db;
+  border-radius: 22px;
+  min-width: 42px;
+  padding: 0 11px;
+  height: 42px;
+  font-size: 14px;
+}
+#playlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+  padding: 3px;
+  margin: 0 -3px;
+  scrollbar-width: thin;
+}
+#playlist button {
+  text-align: left;
+  justify-content: flex-start;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  padding: 5px 9px 5px 5px;
+  gap: 11px;
+  font-weight: 1000;
+  line-height: 1.3;
+}
+#playlist button:hover {
+  background: #f0ebdb;
+}
+#playlist button[aria-pressed='true'] {
+  background: #d9f2e8;
+  color: #115e5b;
+  border-color: #22847d;
+}
+#playlist button:focus-visible {
+  outline-offset: -2px;
+}
+#playlist img {
+  width: clamp(41px, 6.5dvh, 61px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+#playlist small {
+  display: block;
+  font-size: 12px;
+  font-weight: 750;
+  color: #506465;
+  margin-top: 2px;
+}
+#playlist time {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+#clipInfo {
+  display: none;
+}
+#clipActions {
+  display: flex;
+  gap: 7px;
+  padding-top: 14px;
+  border-top: 1px solid #dedbca;
+  margin-top: 10px;
+}
+#clipActions > * {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 46px;
+  font-size: 14px;
+  border-radius: 15px;
+  background: #e8e8d9;
+  text-decoration: none;
+  font-weight: 900;
+}
+#clipActions svg,
+#leaveClips svg {
+  width: 20px;
+  height: 20px;
+}
+#clipActions #copyClip,
+#clipActions #sendClip {
+  background: #126f69;
+  color: white;
+}
+#clipMessage {
+  min-height: 20px;
+  font-size: 13px;
+  text-align: center;
+  padding-top: 3px;
+}
+#clipLink {
+  width: 100%;
+  user-select: text;
+}
+@media (max-height: 660px) and (min-width: 721px), (max-height: 500px) and (min-width: 591px) {
+  #reels {
+    max-height: 86dvh;
+    width: min(381px, 54vw);
+  }
+  #screen {
+    height: min(86dvh, calc((41vw - 54px) * 16 / 9));
+  }
+  #playlist small {
+    display: none;
+  }
+}
+@media (max-width: 720px) and (min-height: 501px), (max-width: 590px) {
+  #cinema {
+    width: min(96vw, 470px);
+    padding: 11px;
+    border-radius: 24px;
+  }
+  #cinema[open] {
+    flex-direction: column;
+    gap: 7px;
+  }
+  #reels {
+    display: contents;
+  }
+  .cinemaTop {
+    order: -1;
+    margin: 0 0 2px;
+    gap: 7px;
+  }
+  .cinemaTop img,
+  #leaveClips {
+    height: 36px;
+    min-width: 36px;
+    width: auto;
+  }
+  #leaveClips {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  #cinemaTitle {
+    font-size: 21px;
+  }
+  #screen {
+    height: clamp(226px, calc(95dvh - 253px), min(655px, (96vw - 30px) * 16 / 9));
+    border-radius: 15px;
+  }
+  #playlist {
+    flex: none;
+    flex-direction: row;
+    gap: 5px;
+    padding: 2px;
+    margin: 0;
+  }
+  #playlist button {
+    flex: 1 0 41px;
+    position: relative;
+    border-radius: 12px;
+    padding: 1px;
+    overflow: hidden;
+  }
+  #playlist img {
+    width: 100%;
+    height: 64px;
+    border-radius: 9px;
+  }
+  #playlist button[aria-pressed='true'] {
+    border-color: #116c65;
+  }
+  #playlist span {
+    display: none;
+  }
+  #playlist time {
+    position: absolute;
+    bottom: 3px;
+    font-size: 11px;
+    padding: 1px 4px;
+    border-radius: 10px;
+    color: white;
+    background: #182a3acf;
+  }
+  #clipInfo {
+    display: block;
+    text-align: center;
+    font-weight: 950;
+    order: 0;
+  }
+  #clipActions {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    gap: 5px;
+  }
+  #clipActions > * {
+    font-size: 13px;
+    gap: 4px;
+    height: 42px;
+  }
+  #clipActions svg {
+    width: 17px;
+  }
+  #clipMessage:empty {
+    display: none;
+  }
+}

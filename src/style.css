@@ -391,7 +391,7 @@ h2 {
 #settings h2 {
   margin: 0 0 22px 4px;
 }
-#settings :is(#sound, #help) {
+#settings :is(#sound, #help, #openClips) {
   justify-content: flex-start;
   background: #f3eddf;
   gap: 13px;
@@ -403,10 +403,11 @@ h2 {
 #settings button > svg:first-child {
   color: #187970;
 }
-#settings :is(#sound, #help):hover {
+#settings :is(#sound, #help, #openClips):hover {
   background: #e8e2d4;
 }
 #help svg:last-child,
+#openClips svg:last-child,
 #soundState {
   margin-left: auto;
 }

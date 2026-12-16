@@ -1,3 +1,4 @@
+import { alpine } from './alpine'
 import * as T from 'three'
 import { createElement, Sun, Sunset, MoonStar } from 'lucide'
 import { dice } from './art'
@@ -271,6 +272,7 @@ export function withWater(material: T.MeshLambertMaterial) {
         float wash = texture2D(field,land*.0021).r - .5;
         float grain = texture2D(field,land*vec2(.012,.027)).r - .5;
         outgoingLight *= 1. + wash * vec3(.83,.56,.19) + grain * .52;
+        ${alpine('surfacePoint', 'grain + wash')}
       }
       #include <opaque_fragment>`,
       )

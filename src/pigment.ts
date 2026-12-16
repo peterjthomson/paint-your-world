@@ -1,3 +1,4 @@
+import { alpine } from './alpine'
 import * as T from 'three'
 import { dice, texture } from './art'
 
@@ -113,6 +114,7 @@ export function painted<M extends T.MeshLambertMaterial | T.MeshStandardMaterial
       ${
         ground
           ? `
+        ${alpine('paintPoint', 'value')}
         vec2 delta = (paintPoint.xz - originXZ) / 160.;
         float fade = smoothstep(.38,.5,max(abs(delta.x),abs(delta.y)));
         float ao = mix(texture2D(contact,delta + .5).r, 1., fade);

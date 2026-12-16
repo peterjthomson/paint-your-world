@@ -1,3 +1,4 @@
+import { treeLine } from './alpine'
 import { painted } from './pigment'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
@@ -732,6 +733,7 @@ function business(batch: Batch, world: Earth, h: House) {
 }
 
 function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
+  if (batch.origin.elements[13] > treeLine) return
   const add = batch.add.bind(batch)
   if (!far)
     batch.trees.set(batch.owner, {

@@ -7,7 +7,7 @@
     <link rel="icon" href="/fox.svg" />
     <title>Create &amp; Explore by Fox</title>
   </head>
-  <body>
+  <body class="starting">
     <canvas id="game" aria-label="Explore the world, choose an animal and decorate your home"></canvas>
     <div id="waterline" aria-hidden="true"></div>
     <header>
@@ -34,7 +34,7 @@
       </nav>
     </header>
     <canvas width="520" height="90" id="compass" aria-label="Compass"></canvas>
-    <button id="minimap" class="panel" aria-label="Open world map" title="Open world map (M)">
+    <button id="minimap" disabled class="panel" aria-label="Open world map" title="Open world map (M)">
       <canvas id="radar" width="256" height="256"></canvas>
     </button>
     <div id="readout" hidden></div>
@@ -140,6 +140,9 @@
       </button>
       <button id="help" aria-haspopup="dialog">
         <i data-icon="book"></i> How to play <i data-icon="next"></i>
+      </button>
+      <button id="openClips" aria-haspopup="dialog">
+        <i data-icon="share"></i> Share clips <i data-icon="next"></i>
       </button>
       <section id="credits">
         <h3>Map credits</h3>
@@ -262,6 +265,28 @@
         ><button class="primary" id="go" disabled>Travel <i data-icon="go"></i></button>
       </div>
     </dialog>
-    <script type="module" src="/src/main.ts"></script>
+    <dialog id="cinema" aria-labelledby="cinemaTitle">
+      <div id="screen">
+        <video loop playsinline preload="metadata"></video>
+        <button id="startClip" aria-label="Play video" autofocus></button>
+      </div>
+      <div id="reels">
+        <div class="cinemaTop">
+          <img src="/fox.svg" width="42" height="42" alt="" />
+          <h2 id="cinemaTitle">Game clips</h2>
+          <button id="leaveClips"></button>
+        </div>
+        <div id="playlist" role="group" aria-label="Choose a video"></div>
+        <div id="clipInfo" aria-live="polite"></div>
+        <div id="clipActions">
+          <button id="copyClip">Copy link</button>
+          <a id="downloadClip" download>Save MP4</a>
+          <button id="sendClip" hidden>Share video</button>
+        </div>
+        <div id="clipMessage" role="status"></div>
+        <input hidden readonly id="clipLink" aria-label="Video link" />
+      </div>
+    </dialog>
+    <script type="module" src="/src/clips.ts"></script>
   </body>
 </html>

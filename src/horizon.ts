@@ -1,3 +1,4 @@
+import { treeLine } from './alpine'
 import { withWater } from './sky'
 import { painted } from './pigment'
 import * as T from 'three'
@@ -285,6 +286,7 @@ function silhouettes(
       g = pixels[idx + 1],
       b = pixels[idx + 2]
     if (g < r + 14 || g < b + 25 || (r > 115 && random() > 0.16)) continue
+    if (height(u, v) > treeLine) continue
     const diameter = 5 + random() * 7
     const matrix = new T.Matrix4()
       .makeRotationY(u * 142)

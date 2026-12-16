@@ -1,6 +1,23 @@
-# Create & Explore by Fox V3.8
+# Create & Explore by Fox V3.9
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
+
+**[Play in your browser](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/)** · **[Watch the 58-second trailer](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=trailer)** · [Download the MP4](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/clips/trailer.mp4)
+
+## Watch and share
+
+Open **Settings → Share clips**. Choose the full trailer or one of six short loops. **Copy link** opens that selection on another device. **Save MP4** downloads the video, and **Share video** sends the file to the device's share menu where supported. Video links work without loading the game. Tap **Play game** to start exploring.
+
+| Clip | In the film |
+| --- | --- |
+| [Take to the skies](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=sky) | Cheetah rolls over Devonport and parachutes towards the rooftops. |
+| [Dive into the reef](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=dive) | Penguin jumps from a plane and dives among the fish in a submarine. |
+| [Switch your ride](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=drive) | Tiger swaps a car for a quad bike, a hovercraft and a jet ski. |
+| [Build a castle](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=build) | Fox adds turrets to a cottage and leaps onto the roof. |
+| [Grow a garden](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=garden) | Cat and a puppy walk through flower beds, vegetables and a rose arch. |
+| [Explore the world](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=world) | Lemur flies over Auckland, New York, London, Paris, Rio de Janeiro and Mount Everest. |
+
+The films use in-engine footage with a directed camera, original instrumental music and sound effects. Each portrait clip runs for 9.6 seconds at 1080 × 1920 and 30 fps. The game only requests the media in `public/clips` when you open the viewer.
 
 ## Try the follow camera
 

@@ -1,5 +1,4 @@
 import * as T from 'three'
-import './style.css'
 import { Earth, home, harbour, type Place, type House } from './earth'
 import { avatar } from './avatar'
 import { Studio } from './studio'
@@ -458,5 +457,4 @@ function frame(now: number) {
 }
 renderer.setAnimationLoop(frame)
 const stored = read<{ place: Place; view: typeof view } | null>('location', null)
-if (stored) void travel(stored.place, true, false, stored.view)
-else void travel(home, true)
+export const ready = stored ? travel(stored.place, true, false, stored.view) : travel(home, true)
