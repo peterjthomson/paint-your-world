@@ -49,12 +49,12 @@ export function paving(asphalt = false) {
 export function lawn(width: number) {
   const map = texture(512, (c) => {
     const random = dice(43)
-    c.fillStyle = '#95bc61'
+    c.fillStyle = '#86ab50'
     c.fillRect(0, 0, 512, 512)
     for (let i = 0; i < 2600; i++) {
-      c.fillStyle = random() > 0.5 ? '#f9fc8733' : '#4d9d572c'
+      c.fillStyle = random() > 0.5 ? '#fbeb7044' : '#277f585e'
       c.beginPath()
-      c.ellipse(random() * 512, random() * 512, 2 + random() * 6, 2 + random() * 4, 0, 0, 7)
+      c.ellipse(random() * 512, random() * 512, 2 + random() * 9, 1 + random() * 2, random() - 0.9, 0, 7)
       c.fill()
     }
   })

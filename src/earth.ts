@@ -1,3 +1,4 @@
+import { GroundShade, painted } from './pigment'
 import { withWater } from './sky'
 import * as T from 'three'
 import {
@@ -255,6 +256,7 @@ export class Earth {
       if (house) return house
     }
   }
+  readonly shade = new GroundShade()
   private mats: T.Material[] = []
   private maps: T.Texture[] = []
   private anchor = new T.Vector2()
@@ -270,7 +272,7 @@ export class Earth {
       stone = paving(),
       windows = facade()
     const sleepers = trackBed()
-    this.maps = [grass, stone, roadMap, windows, sleepers]
+    this.maps = [this.shade.map, grass, stone, roadMap, windows, sleepers]
     const street = new T.MeshLambertMaterial({
       map: roadMap,
       polygonOffset: true,
@@ -308,6 +310,9 @@ export class Earth {
         polygonOffsetUnits: -2,
       }),
     )
+    for (const lane of [street, setts, path, rail]) painted(lane, this.shade)
+    painted(wall)
+    painted(roof)
     this.mats = [ocean, path, stripe, street, setts, rail, wall, roof]
     this.map = new Terrain({
       location: place,
@@ -317,7 +322,11 @@ export class Earth {
         load: ({ x, y, z }) => elevation(z, x, y),
         encoding: altitude,
       },
-      material: { lights: true, fog: true, create: () => new T.MeshLambertMaterial({ map: grass }) },
+      material: {
+        lights: true,
+        fog: true,
+        create: () => painted(new T.MeshLambertMaterial({ map: grass }), this.shade),
+      },
     })
     this.map.terrain.rotation.x = -Math.PI / 2
     this.group.add(this.map.terrain, this.decor)
@@ -531,9 +540,9 @@ export class Earth {
       }
     })
     this.clearDecor()
-    const { meshes, clearSight } = landscape(this, at)
+    const { meshes, lights, clearSight } = landscape(this, at)
     this.clearSight = clearSight
-    if (meshes.length) this.decor.add(...meshes)
+    this.decor.add(lights, ...meshes)
     this.refreshHome()
     this.group.updateMatrixWorld(true)
     this.anchor.copy(at)
@@ -561,6 +570,7 @@ export class Earth {
   private clearDecor() {
     this.decor.traverse((o) => {
       if (o instanceof T.InstancedMesh) o.dispose()
+      if (o instanceof T.Points) o.geometry.dispose()
     })
     this.decor.clear()
     this.hiddenTrees.clear()

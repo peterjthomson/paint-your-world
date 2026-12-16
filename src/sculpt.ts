@@ -188,6 +188,7 @@ function furMaterial(fibres: boolean) {
       float edge=pow(1.0-clamp(dot(N,V),0.0,1.0),3.0);
       float warm=clamp(0.32+0.7*N.x+0.72*N.y,0.0,1.0);
       vec3 rim=mix(vec3(.14,.23,.32),vec3(1.0,.62,.29),warm);
+      if (!isOrthographic) outgoingLight += diffuseColor.rgb * (.082 + .067*N.y);
       outgoingLight+=edge*rim*(.37+.68*sqrt(diffuseColor.rgb));
       #include <opaque_fragment>`,
     )

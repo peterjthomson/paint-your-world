@@ -1,7 +1,8 @@
+import { painted } from './pigment'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { life } from './life'
-import { spray } from './garden'
+import { blossom, fireflies, foliage, spray } from './garden'
 import { dice, texture } from './art'
 import { nearest, type Earth, type House } from './earth'
 
@@ -9,8 +10,8 @@ const cream = '#fff4d9',
   wood = '#925f45'
 const roofs = ['#a65443', '#46666e', '#597183', '#ba684d', '#854e4a', '#53675c']
 const walls = ['#e5cfb2', '#f5ebd9', '#e3e1cf', '#e7bda9', '#aed0c4', '#d0d9e4']
-const leaves = ['#637e39', '#799144', '#94a346', '#427354', '#587533', '#9ba844']
-const bloom = ['#fff8eb', '#ff8ca4', '#fffaf2', '#ffc639', '#f55d78', '#b889fa']
+const leaves = ['#508149', '#789033', '#90a943', '#297255', '#437345', '#9aaa3b']
+const bloom = ['#fff8eb', '#ff849d', '#b2baff', '#ffbf34', '#fc596d', '#b493ff']
 const choose = (list: string[], r: number) => list[Math.floor(r * list.length)]
 const triangle = new T.Shape()
 triangle.moveTo(-0.5, -0.5)
@@ -19,6 +20,7 @@ triangle.lineTo(0, 0.5)
 triangle.closePath()
 const geo = {
   box: new T.BoxGeometry(),
+  rounded: new RoundedBoxGeometry(1, 1, 1, 2, 0.21),
   stone: new RoundedBoxGeometry(1, 1, 1, 1, 0.108),
   crown: spray(),
   blades: spray(true),
@@ -27,14 +29,15 @@ const geo = {
   cafe: new T.BoxGeometry(),
   market: new T.BoxGeometry(),
   books: new T.BoxGeometry(),
-  leaf: new T.IcosahedronGeometry(0.5, 1),
+  leaf: foliage(),
+  flower: blossom(),
   ball: new T.IcosahedronGeometry(0.5, 0),
   trunk: new T.CylinderGeometry(0.36, 0.5, 1, 9),
   gable: new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
   tile: new T.BoxGeometry(),
   tip: new T.ConeGeometry(0.5, 1, 6),
 }
-const basic = new T.MeshLambertMaterial()
+const basic = painted(new T.MeshLambertMaterial())
 function shopSign(label: string, colour: string) {
   return new T.MeshLambertMaterial({
     map: texture(256, (c) => {
@@ -113,6 +116,7 @@ const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
   }),
   crown: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   blades: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+  flower: new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
   cafe: shopSign('CAFÉ', '#145c61'),
   market: shopSign('MARKET', '#ae5340'),
   books: shopSign('BOOKS', '#345079'),
@@ -134,12 +138,13 @@ const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
     }),
   }),
   leaf: new T.MeshLambertMaterial({
+    vertexColors: true,
     map: texture(128, (c) => {
       const rand = dice(401)
-      c.fillStyle = '#f1f5ed'
+      c.fillStyle = '#f3f6ec'
       c.fillRect(0, 0, 128, 128)
       for (let j = 0; j < 860; j++) {
-        c.fillStyle = rand() > 0.5 ? '#fffff8a6' : '#31512614'
+        c.fillStyle = rand() > 0.5 ? '#fffff8a6' : '#1c523d3a'
         c.beginPath()
         c.ellipse(rand() * 128, rand() * 128, 2 + rand() * 2, 2 + rand() * 5, rand() * 6, 0, Math.PI * 2)
         c.fill()
@@ -147,28 +152,31 @@ const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
     }),
   }),
 }
-const shingles = new T.MeshLambertMaterial({
-  map: texture(512, (c) => {
-    const r = dice(121)
-    c.fillStyle = '#807376'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 18; i++)
-      for (let j = -1; j < 26; j++) {
-        const x = (i * 512) / 18,
-          y = j * 20 + (i % 2) * 10
-        c.fillStyle = ['#ebddd0', '#e0cec1', '#fff5e5', '#e9d7c9'][Math.floor(r() * 4)]
-        c.fillRect(x + 2, y, 27, 19)
-        c.fillStyle = '#fffbecce'
-        c.fillRect(x + 4, y, 3, 19)
-        c.fillStyle = '#57484e66'
-        c.fillRect(x + 24, y, 4, 19)
-        for (let k = 0; k < 9; k++) {
-          c.fillStyle = k % 2 ? '#fff9ed66' : '#66494526'
-          c.fillRect(x + r() * 17, y + r() * 19, 9, 1.4)
+for (const mat of Object.values(finishes)) if (mat instanceof T.MeshLambertMaterial) painted(mat)
+const shingles = painted(
+  new T.MeshLambertMaterial({
+    map: texture(512, (c) => {
+      const r = dice(121)
+      c.fillStyle = '#807376'
+      c.fillRect(0, 0, 512, 512)
+      for (let i = 0; i < 18; i++)
+        for (let j = -1; j < 26; j++) {
+          const x = (i * 512) / 18,
+            y = j * 20 + (i % 2) * 10
+          c.fillStyle = ['#ebddd0', '#e0cec1', '#fff5e5', '#e9d7c9'][Math.floor(r() * 4)]
+          c.fillRect(x + 2, y, 27, 19)
+          c.fillStyle = '#fffbecce'
+          c.fillRect(x + 4, y, 3, 19)
+          c.fillStyle = '#57484e66'
+          c.fillRect(x + 24, y, 4, 19)
+          for (let k = 0; k < 9; k++) {
+            c.fillStyle = k % 2 ? '#fff9ed66' : '#66494526'
+            c.fillRect(x + r() * 17, y + r() * 19, 9, 1.4)
+          }
         }
-      }
+    }),
   }),
-})
+)
 
 function hash(key: string) {
   let n = 17
@@ -293,17 +301,60 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
     const x = (side * Math.cos(pitch) * slope) / 2,
       y = h + rise - (Math.sin(pitch) * slope) / 2
     add('tile', roof, x, y, 0, slope + 0.12, 0.3, d + 0.85, -side * pitch)
-    add('box', cream, x, y - 0.075, front + 0.45, slope + 0.2, 0.29, 0.12, -side * pitch)
+    add('box', cream, x, y - 0.075, front + 0.45, slope + 0.2, 0.26, 0.12, -side * pitch)
+    if (distance < 50 && !small) {
+      // Recess the gable behind a painted bargeboard, with a narrow lip
+      // along the top and exposed rafter ends below the overhang.
+      add('box', '#95644e', x, y - 0.173, front + 0.33, slope + 0.08, 0.165, 0.18, -side * pitch)
+      add('box', roof, x, y + 0.092, front + 0.462, slope + 0.14, 0.079, 0.178, -side * pitch)
+      for (let j = 1; j <= 5; j++) {
+        const k = j / 5.6
+        add(
+          'box',
+          cream,
+          x * 2 * k,
+          h + rise - k * slope * Math.sin(pitch) - 0.196,
+          front + 0.21,
+          0.143,
+          0.244,
+          0.405,
+          -side * pitch,
+        )
+      }
+      add('box', '#72534b', side * (w / 2 + 0.421), h - 0.315, 0, 0.174, 0.154, d + 0.73)
+      add('trunk', '#866453', side * (w / 2 + 0.089), h * 0.45, front - 0.19, 0.116, h, 0.124)
+    }
   }
   add('box', roof, 0, h + rise, 0, 0.31, 0.32, d + 1.03)
-  if (distance > 80) return
+  if (distance > 80) {
+    if (!small)
+      for (const side of [-1, 1]) {
+        add('glass', '#627f8e', side * w * 0.27, 1.94, front + 0.02, 1.35, 1.62, 0.08)
+        add('glass', '#627f8e', side * w * 0.27, 1.94, -front - 0.02, 1.35, 1.62, 0.08)
+      }
+    return
+  }
   add('box', cream, 0, h, 0, w + 0.16, 0.2, d + 0.19)
   add('box', '#bf9776', 0, -0.35, 0, w + 0.12, 1.2, d + 0.12)
   if (!small) {
     add('box', '#c47656', w * 0.28, h + rise * 0.72, -0.8, 0.78, 2.15, 0.85)
     add('box', cream, w * 0.28, h + rise * 0.72 + 1, -0.8, 0.97, 0.24, 1.04)
     add('box', cream, 0, h + rise * 0.41, front + 0.05, 1.14, 1.14, 0.1)
-    add('box', '#548695', 0, h + rise * 0.41, front + 0.118, 0.89, 0.89, 0.1)
+    const attic = h + rise * 0.41
+    add('glass', '#5b91a5', 0, attic, front + 0.118, 0.89, 0.89, 0.1)
+    if (distance < 51) {
+      for (const side of [-1, 1]) {
+        const flue = w * 0.28 + side * 0.2,
+          top = h + rise * 0.72
+        add('trunk', '#a55c45', flue, top + 1.31, -0.8, 0.296, 0.413, 0.304)
+        add('trunk', '#b77558', flue, top + 1.53, -0.8, 0.375, 0.103, 0.38)
+        add('trunk', '#502b26', flue, top + 1.584, -0.8, 0.239, 0.013, 0.239)
+        add('box', cream, side * 0.745, attic, front + 0.1, 0.21, 1.07, 0.115)
+      }
+      add('box', cream, 0, attic - 0.549, front + 0.177, 1.855, 0.095, 0.34)
+      add('box', cream, 0, attic + 0.54, front + 0.124, 1.832, 0.094, 0.219)
+      add('box', cream, 0, attic + 0.036, front + 0.186, 0.91, 0.064, 0.06)
+    }
     add('box', cream, 0, h + rise * 0.41, front + 0.19, 0.07, 0.9, 0.05)
   }
   const accent = choose(['#629591', '#679d9c', '#bf6155', '#477e96', '#bd7251'], rand())
@@ -323,19 +374,24 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
       )
     pane(cream, 0, 0, 0, 1.66, 1.85, 0.18)
     pane('#4e7886', 0, 0, 0.1, 1.4, 1.6, 0.07)
-    if (distance > 51) return
+    if (distance > 51 || yaw === Math.PI) return
     pane('#86bacc', 0, 0.38, 0.14, 1.37, 0.75, 0.03)
     pane(cream, 0, 0.02, 0.16, 0.085, 1.62, 0.05)
     pane(cream, 0, 0, 0.16, 1.38, 0.08, 0.05)
     pane(cream, 0, -0.88, 0.19, 1.92, 0.14, 0.45)
     if (!yaw && !small) {
-      for (const s of [-1, 1]) pane(accent, s * 1.02, 0, 0.02, 0.34, 1.75, 0.13)
+      pane(cream, 0, 0.983, 0.1, 1.888, 0.13, 0.31)
+      for (const s of [-1, 1]) {
+        pane(accent, s * 1.02, 0, 0.02, 0.34, 1.75, 0.13)
+        if (distance < 34)
+          for (let i = -4; i <= 4; i++) pane(accent, s * 1.02, i * 0.177, 0.102, 0.285, 0.131, 0.062)
+      }
       pane(wood, 0, -1.05, 0.29, 1.76, 0.33, 0.36)
       const flower = choose(bloom, rand())
       for (let j = -3; j <= 3; j++) {
         add('crown', '#659249', x + j * 0.24, y - 0.83, z + 0.32, 0.41, 0.42, 0.41)
         add(
-          'ball',
+          'flower',
           j % 2 ? flower : '#fff1cb',
           x + j * 0.23,
           y - 0.68 + rand() * 0.1,
@@ -351,6 +407,7 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
     add('box', cream, s * (w / 2 - 0.1), h / 2, front, 0.22, h, 0.16)
     for (let floor = 0; floor < (two ? 2 : 1); floor++) {
       if (w > 6 && (!house.shop || floor)) windowAt(s * w * 0.285, 1.94 + floor * 2.9, front, 0)
+      if (w > 6 && distance < 65) windowAt(s * w * 0.285, 1.94 + floor * 2.9, -front, Math.PI)
       if (distance < 48)
         for (let j = -d / 2 + 2; j < d / 2 - 1; j += 4)
           windowAt((s * w) / 2, 1.93 + floor * 2.9, j, (s * Math.PI) / 2)
@@ -363,13 +420,18 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   add('box', cream, 0, 1.31, front, 1.81, 2.92, 0.25)
   const door = mine ? 'Door' : accent
   add('box', door, 0, 1.24, front + 0.14, 1.47, 2.63, 0.17)
-  add('box', '#365d70', 0, 1.92, front + 0.23, 1, 0.74, 0.05)
+  add('glass', '#6b9cac', 0, 1.92, front + 0.23, 1, 0.74, 0.05)
+  add('box', cream, 0, 1.92, front + 0.278, 1.07, 0.054, 0.055)
+  add('box', '#58382b', 0, 1.358, front + 0.295, 0.488, 0.116, 0.048)
+  add('box', '#ffc15c', 0, 1.38, front + 0.324, 0.434, 0.061, 0.049)
   add('box', cream, 0, 1.92, front + 0.27, 0.07, 0.74, 0.05)
   add('ball', '#ffd15e', -0.5, 1.17, front + 0.3, 0.18, 0.18, 0.18)
   add('box', '#ecceac', 0, 0.02, front + 0.51, 2.1, 0.3, 1.06)
   if (small || distance > 46) return
   for (const side of [-1, 1]) {
-    add('box', door, side * 0.316, 0.845, front + 0.236, 0.507, 1.036, 0.076)
+    add('box', '#533531', side * 0.312, 0.793, front + 0.237, 0.541, 0.844, 0.036)
+    add('box', door, side * 0.312, 0.793, front + 0.265, 0.493, 0.795, 0.077)
+    for (const y of [1.521, 2.324]) add('box', cream, side * 0.28, y, front + 0.275, 0.601, 0.063, 0.083)
     add('box', cream, side * 0.57, 1.916, front + 0.243, 0.056, 0.789, 0.067)
     add('tile', roof, side * 0.71, 3.168, front + 0.69, 1.643, 0.182, 1.56, -side * 0.429)
     add('box', cream, side * 0.71, 3.079, front + 1.46, 1.661, 0.14, 0.094, -side * 0.429)
@@ -377,6 +439,10 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
     add('box', cream, side * 1.05, 0.42, front + 0.95, 0.255, 0.91, 0.27)
     add('box', wood, side * 1.05, 0.94, front + 0.95, 0.283, 0.1, 0.28)
     add('box', wood, side * 1.033, 1.993, front + 1.095, 0.276, 0.493, 0.224)
+    for (const y of [1.812, 2.18]) add('box', '#573928', side * 1.033, y, front + 1.14, 0.333, 0.055, 0.331)
+    for (const x of [-0.118, 0.118])
+      add('box', '#573928', side * 1.033 + x, 2, front + 1.24, 0.034, 0.326, 0.041)
+    add('box', cream, side * 1.05, 2.746, front + 0.95, 0.306, 0.16, 0.293)
     add('glass', '#ffd37d', side * 1.033, 2, front + 1.11, 0.3, 0.32, 0.25)
     for (let j = 0; j < 6; j++) {
       const x = side * (1.96 + j * 0.54)
@@ -411,7 +477,18 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
       pz + z * Math.cos(angle) - x * Math.sin(angle),
     ) ?? base) - base
   for (let t = 1.35; t < gap - 0.1; t += 0.84)
-    add('box', '#f1d5a2', 0, ground(0, t) - 0.055, front + t, 1.67, 0.18, 0.72)
+    add(
+      'stone',
+      '#ffdeab',
+      0,
+      ground(0, t) - 0.055,
+      front + t,
+      1.67,
+      0.18,
+      0.754,
+      0,
+      0.035 * Math.sin(13 * t),
+    )
   const fence = gap - 1.95
   for (const s of [-1, 1]) {
     if (!mine && hash(house.id) % 3 !== 0) {
@@ -470,14 +547,38 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
       add('box', cream, s * x, y + 0.39, front + fence, 0.31, 0.94, 0.13)
       add('gable', cream, s * x, y + 0.925, front + fence, 0.31, 0.15, 0.13)
       add('box', cream, s * x, y + 0.47, front + fence - 0.09, 0.55, 0.15, 0.1)
+      if (distance < 32) {
+        add('blades', '#679543', s * x, y, front + fence + 0.131, 0.86, 0.67, 0.65, 0, x)
+        for (let k = 0; k < 3; k++) {
+          const dx = x + 0.14 * k
+          const dy = y + 0.22 + 0.232 * Math.abs(Math.sin(dx * 12))
+          add('trunk', '#557343', s * dx, (dy + y) * 0.5, front + fence + 0.24, 0.017, dy - y, 0.017)
+          add(
+            'flower',
+            bloom[Math.floor(dx * 3) % bloom.length],
+            s * dx,
+            dy,
+            front + fence + 0.24,
+            0.177,
+            0.177,
+            0.177,
+            0.71 * Math.cos(dx * 18),
+            0.5 * s,
+          )
+        }
+      }
       if (rand() < 0.42)
         add('leaf', choose(leaves, rand()), s * x, y + 0.27, front + fence - 0.68, 1.2, 1.03, 1.12)
     }
   }
   const y = ground(-1.19, fence)
   add('box', wood, -1.19, y + 0.61, front + fence, 0.14, 1.28, 0.14)
-  add('box', '#dc5446', -1.19, y + 1.22, front + fence, 0.64, 0.51, 0.5)
-  add('box', cream, -1.19, y + 1.26, front + fence + 0.26, 0.41, 0.068, 0.03)
+  add('rounded', '#c63e37', -1.19, y + 1.22, front + fence, 0.65, 0.52, 0.56)
+  add('rounded', '#ee6552', -1.19, y + 1.21, front + fence + 0.252, 0.57, 0.43, 0.11)
+  add('box', wood, -1.19, y + 0.966, front + fence, 0.66, 0.068, 0.56)
+  add('box', '#ffc052', -0.853, y + 1.43, front + fence, 0.055, 0.42, 0.051)
+  add('box', '#ffc052', -0.853, y + 1.568, front + fence + 0.062, 0.058, 0.156, 0.18)
+  add('box', cream, -1.19, y + 1.26, front + fence + 0.31, 0.41, 0.068, 0.03)
 }
 
 function storefront(batch: Batch, label: NonNullable<House['shop']>, front: number, width: number) {
@@ -540,11 +641,11 @@ function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
       parts: [],
     })
   const palette = [
-    ['#a63324', '#e45222', '#ff8b2e'],
+    ['#643039', '#c24523', '#ff932f'],
     ['#ba5417', '#ec9621', '#ffce4f'],
-    ['#7f2a30', '#c13d27', '#ff6131'],
-    ['#34614b', '#588040', '#94ac42'],
-    ['#436338', '#7a922d', '#b8bb43'],
+    ['#294b45', '#477a54', '#a3be45'],
+    ['#205b52', '#487f46', '#a6b940'],
+    ['#255646', '#538044', '#b5b444'],
   ][Math.floor(rand() * 5)]
   const bark = '#624238'
   add('trunk', bark, 0, 1.128 * s, 0, 0.718 * s, 2.958 * s, 0.722 * s, -0.115)
@@ -599,7 +700,19 @@ function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
     limb(midX, midY, midZ, x, h, z, 0.168)
     limb(midX, midY, midZ, x - 0.772 * Math.sin(a), h + 0.219, z - 0.846 * Math.cos(a), 0.116)
     const w = (2.42 + rand() * 0.981) * s
-    add('crown', palette[i < 4 ? 0 : 1], x * s, h * s, z * s, w, w * 0.53, w * 0.91, rand() * 0.36 - 0.18, a)
+    add(
+      'leaf',
+      palette[i < 4 ? 0 : 1],
+      x * s,
+      (h + 0.21) * s,
+      z * s,
+      w * 0.85,
+      w * 0.67,
+      w * 0.87,
+      0.18 * Math.cos(a),
+      a,
+    )
+    add('crown', palette[i < 4 ? 0 : 1], x * s, h * s, z * s, w, w * 0.78, w * 0.97, rand() * 0.36 - 0.18, a)
     add(
       'crown',
       palette[i < 5 ? 1 : 2],
@@ -607,7 +720,7 @@ function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
       (h + 0.647) * s,
       z * s,
       w * 0.98,
-      w * 0.458,
+      w * 0.682,
       w,
       rand() * 0.3 - 0.15,
       a + 0.62,
@@ -616,17 +729,20 @@ function tree(batch: Batch, rand: () => number, s: number, far: boolean) {
 }
 
 function border(batch: Batch, rand: () => number) {
-  batch.add('blades', choose(leaves, rand()), 0, 0, 0, 1.223, 0.781, 1.1, 0, rand() * 6)
-  for (let j = 0; j < 5; j++) {
-    const x = rand() * 0.64 - 0.32,
-      z = rand() * 0.78 - 0.39,
-      h = 0.16 + rand() * 0.25
-    batch.add('tip', choose(leaves, rand()), x, h * 0.36, z, 0.13, h, 0.14, rand() - 0.5)
-    if (j < 3) {
-      batch.add('trunk', '#4f9d49', x, h / 2, z, 0.03, h, 0.03)
-      batch.add('ball', choose(bloom, rand()), x, h, z, 0.2, 0.17, 0.2)
-      batch.add('ball', '#ffbf36', x, h + 0.07, z, 0.1, 0.075, 0.09)
-    }
+  const size = 0.68 + rand() * 0.57
+  batch.add('blades', choose(leaves, rand()), 0, 0, 0, 1.29, size, 1.18, 0, rand() * 6)
+  batch.add('blades', choose(leaves, rand()), 0.21, 0, -0.08, 1, size * 0.66, 0.86, 0, rand() * 6)
+  const colour = choose(bloom, rand())
+  for (let j = 0; j < 6; j++) {
+    const x = rand() * 0.71 - 0.36,
+      z = rand() * 0.72 - 0.36,
+      h = (0.29 + rand() * 0.31) * size
+    const yaw = rand() * 6.28,
+      roll = rand() * 0.92 - 0.46
+    const d = 0.14 + rand() * 0.135
+    batch.add('trunk', '#537933', x, h / 2, z, 0.019, h, 0.019)
+    batch.add('flower', j < 4 ? colour : '#fff7cc', x, h, z, d, d, d, roll, yaw)
+    batch.add('ball', '#ffba28', x, h + 0.012, z, d * 0.32, d * 0.32, d * 0.32)
   }
 }
 
@@ -646,8 +762,10 @@ function lantern(batch: Batch) {
 
 export function landscape(world: Earth, at: T.Vector2) {
   const batch = new Batch()
+  world.shade.reset(at)
   for (const h of world.houses) {
     const dist = at.distanceTo(h.center)
+    if (dist < 95) world.shade.under(h.center, h.width + 3, h.depth + 3.5, h.angle)
     if (!h.small && h.shop && dist < 112) business(batch, world, h)
     if (h.small && dist < 138 && h.width > 0 && h.depth > 0) cottage(batch, world, h, dist)
   }
@@ -683,9 +801,9 @@ export function landscape(world: Earth, at: T.Vector2) {
           ) {
             batch.start(id + '/car', spot.x, floor, spot.y, Math.atan2(delta.x, delta.y))
             const tint = choose(['#397488', '#bf654c', '#e7e5d6', '#416679', '#5e8571'], rand())
-            batch.add('box', tint, 0, 0.56, 0, 1.57, 0.69, 3.42)
-            batch.add('box', '#37556b', 0, 1.11, -0.22, 1.42, 0.54, 2.06)
-            batch.add('box', tint, 0, 1.41, -0.22, 1.47, 0.09, 2.15)
+            batch.add('rounded', tint, 0, 0.56, 0, 1.57, 0.69, 3.42)
+            batch.add('rounded', '#37556b', 0, 1.11, -0.22, 1.42, 0.54, 2.06)
+            batch.add('rounded', tint, 0, 1.41, -0.22, 1.47, 0.09, 2.15)
             for (const x of [-1, 1]) {
               batch.add('box', tint, x * 0.73, 1.15, -0.22, 0.061, 0.53, 0.085)
               batch.add('box', '#fff5bf', x * 0.55, 0.68, 1.72, 0.36, 0.17, 0.055)
@@ -711,8 +829,10 @@ export function landscape(world: Earth, at: T.Vector2) {
         if (world.blocked(p) || world.inWater(p) || nearest(p, world.tracks).distance < 4) continue
         const road = nearest(p, world.streets)
         if (road.distance < (road.road?.width ?? 0) / 2) continue
+        world.shade.under(p, 1.74, 1.74)
         batch.start(id, p.x, world.ground(p.x, p.y) ?? 0, p.y)
         if (treeSpot && seen.every((q) => q.distanceTo(p) > 5)) {
+          world.shade.under(p, 4.8, 4.8)
           tree(batch, rand, 0.79 + rand() * 0.44, dist > 56)
           seen.push(p)
         } else if (lightSpot) lantern(batch)
@@ -738,6 +858,7 @@ export function landscape(world: Earth, at: T.Vector2) {
       const gap = nearest(p, world.streets)
       if (gap.distance < 7 + (gap.road?.width ?? 0) / 2) continue
       batch.start(id, p.x, world.ground(p.x, p.y) ?? 0, p.y)
+      world.shade.under(p, 6, 6)
       tree(batch, rand, 0.86 + rand() * 0.83, dist > 54)
     }
   const meshes = batch.meshes()
@@ -774,6 +895,7 @@ export function landscape(world: Earth, at: T.Vector2) {
       meshes.push(mesh)
     }
   }
+  const lights = fireflies(batch.parts.get('blades')?.map((p) => p.matrix) ?? [])
   batch.parts.clear()
-  return { meshes, clearSight: batch.clearSight.bind(batch) }
+  return { meshes, lights, clearSight: batch.clearSight.bind(batch) }
 }

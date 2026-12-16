@@ -1,7 +1,8 @@
 import { withWater } from './sky'
+import { painted } from './pigment'
 import * as T from 'three'
 import { Utils, type VectorTileData, type ElevationPixels, roadKind, ROAD_WIDTHS } from 'three-map-terrain'
-import { dice } from './art'
+import { dice, facade } from './art'
 import type { Earth } from './earth'
 import { altitude, elevation, vector } from './tiles'
 
@@ -17,7 +18,7 @@ function groundMap(tile: Key, width: number, data: VectorTileData | null) {
   const detailed = tile.z === 14
   const size = (canvas.width = canvas.height = detailed ? 1536 : 1024)
   const c = canvas.getContext('2d', { willReadFrequently: true })!
-  c.fillStyle = '#91b764'
+  c.fillStyle = '#86ab50'
   c.fillRect(0, 0, size, size)
   if (!data) return canvas
   const random = dice(tile.x * 771 + tile.y)
@@ -153,17 +154,53 @@ function block(gable: boolean) {
   for (let i = 0; i < p.count; i++) {
     const top = geom.attributes.normal.getY(i) > 0
     if (gable && p.getY(i) > 0 && Math.abs(p.getX(i)) < 0.01) p.setY(i, 0.83)
-    const k = top ? 0.29 : p.getY(i) > 0 ? 1 : 0.44
-    tints.push(k, k, top ? k * 1.18 : k)
+    const k = top ? 0.41 : p.getY(i) > 0 ? 1 : 0.47
+    if (top) geom.attributes.uv.setXY(i, 0.02, 0.42)
+    tints.push(k, top && gable ? k * 0.64 : k, top ? k * (gable ? 0.61 : 1.18) : k)
   }
   geom.setAttribute('color', new T.Float32BufferAttribute(tints, 3))
   geom.computeVertexNormals()
   return geom
 }
-const shapes = [block(true), block(false), new T.IcosahedronGeometry(0.5)]
-const materials = shapes.map(
-  (_, i) => new T.MeshLambertMaterial({ vertexColors: i !== 2, flatShading: true }),
-)
+// At flight distance use a tapered trunk and three overlapping clumps
+// with smooth normals. Keep all four in the same instanced draw call.
+function distantTree() {
+  const positions = [],
+    normals = [],
+    tints = []
+  const trunk = new T.CylinderGeometry(0.032, 0.069, 0.58, 4, 1, true).toNonIndexed().translate(0, -0.3, 0)
+  const crown = new T.IcosahedronGeometry(0.5)
+  for (const [geometry, x, y, z, r] of [
+    [trunk, 0, 0, 0, 1],
+    [crown, -0.03, 0.173, 0, 0.79],
+    [crown, 0.246, 0.025, 0.057, 0.57],
+    [crown, -0.246, 0.01, -0.048, 0.61],
+  ] as const) {
+    const { position, normal } = geometry.attributes
+    for (let i = 0; i < position.count; i++) {
+      const leaf = geometry === crown
+      const h = position.getY(i) * r * (leaf ? 0.79 : 1) + y
+      positions.push(position.getX(i) * r + x, h, position.getZ(i) * r + z)
+      if (leaf) {
+        normals.push(2 * position.getX(i), 2 * position.getY(i), 2 * position.getZ(i))
+        tints.push(0.74 + 1.57 * h, 0.81 + h, 0.95 - 0.36 * h)
+      } else {
+        normals.push(normal.getX(i), normal.getY(i), normal.getZ(i))
+        tints.push(0.94, 0.31, 0.51)
+      }
+    }
+  }
+  const geometry = new T.BufferGeometry()
+  for (const [name, data] of Object.entries({ position: positions, normal: normals, color: tints }))
+    geometry.setAttribute(name, new T.Float32BufferAttribute(data, 3))
+  return geometry
+}
+const shapes = [block(true), block(false), distantTree()]
+const materials = shapes.map((_, i) => {
+  const map = i === 2 ? null : facade()
+  map?.repeat.set(i === 0 ? 3 : 6, i === 0 ? 1 : 4)
+  return painted(new T.MeshLambertMaterial({ map, vertexColors: true, flatShading: i !== 2 }))
+})
 type Instance = { matrix: T.Matrix4; color: T.Color }
 function silhouettes(
   data: VectorTileData | null,
@@ -250,7 +287,8 @@ function silhouettes(
     if (g < r + 14 || g < b + 25 || (r > 115 && random() > 0.16)) continue
     const diameter = 5 + random() * 7
     const matrix = new T.Matrix4()
-      .makeScale(diameter, diameter * 1.24, diameter)
+      .makeRotationY(u * 142)
+      .scale(new T.Vector3(diameter, diameter * 1.24, diameter))
       .setPosition(u * width, height(u, v) + diameter * 0.54, v * width)
     ctx.fillStyle = '#203c3844'
     ctx.beginPath()

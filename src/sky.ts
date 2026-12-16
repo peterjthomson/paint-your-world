@@ -48,18 +48,18 @@ const looks = [
   {
     name: 'Daylight',
     icon: Sun,
-    direction: [32, 25, 11],
-    light: 0xffefd1,
-    power: 3.08,
-    ambient: 0xc8ddff,
-    bounce: 0xe5ccdc,
-    fill: 1.45,
+    direction: [30, 32, -13],
+    light: 0xffe4ac,
+    power: 3.31,
+    ambient: 0xaed8fa,
+    bounce: 0xe5bfa0,
+    fill: 1.6,
     glow: 0,
-    zenith: 0x2887d8,
-    haze: 0xffe6c8,
+    zenith: 0x137cc5,
+    haze: 0xf8e6cd,
     cloud: 0xfffdf2,
-    shade: 0x9eb8db,
-    sea: 0x0889a8,
+    shade: 0x94aecf,
+    sea: 0x007e96,
   },
   {
     name: 'Golden hour',
@@ -115,7 +115,7 @@ uniform vec3 solar, zenith, haze, cloud, shade, sea, sunshine;
 vec3 atmosphere(vec3 ray) {
   float above = max(0.,ray.y);
   float alignment = max(dot(solar,ray),0.);
-  vec3 sky = mix(haze,zenith,1.-exp(-above*3.8));
+  vec3 sky = mix(haze,zenith,1.-exp(-above*5.7));
   sky += sunshine * (0.26*pow(alignment,5.)+0.22*pow(alignment,40.));
   return sky;
 }
@@ -128,10 +128,12 @@ vec3 clouds(vec3 ray, vec3 sky) {
   float mass = texture2D(field,uv).r;
   float details = texture2D(field,uv*3.7-wind*0.6).r;
   float billow = mass*0.73+details*0.27;
-  float cover = smoothstep(0.50,0.58,billow)*smoothstep(0.015,0.13,ray.y);
+  float curl = texture2D(field,uv*9.4 + details*.11).r - .5;
+  billow += curl * .068;
+  float cover = smoothstep(0.48,0.54,billow)*smoothstep(0.015,0.12,ray.y);
   float shadow = texture2D(field,uv + solar.xz*0.032).r;
-  float light = clamp(0.71 + (mass-shadow)*1.7 - (billow-0.5)*2.6,0.,1.);
-  vec3 colour = mix(shade,cloud,light);
+  float light = clamp(0.88 + (mass-shadow)*2.1 - (billow-0.5)*2.9 + curl*.37,0.,1.);
+  vec3 colour = mix(shade,cloud,light) + .12*sunshine*(1.-smoothstep(.50,.545,billow));
   colour += 0.27*sunshine*pow(max(dot(ray,solar),0.),4.);
   return mix(sky,colour,cover);
 }
@@ -174,6 +176,10 @@ export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.Hemisphe
   )
   dome.renderOrder = 10
   scene.add(dome)
+  // A broad, soft return from the sunlit side of the street.
+  const bounce = new T.DirectionalLight(0xffebcf)
+  bounce.position.set(-2, 2.5, 4.5)
+  scene.add(bounce)
   const light = get('light')
   const saved = read('light', 'Daylight')
   let index = Math.max(
@@ -184,6 +190,7 @@ export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.Hemisphe
     const look = looks[index]
     sun.color.set(look.light)
     sun.intensity = look.power
+    bounce.intensity = 0.23 * look.fill * (index === 2 ? 0.33 : 1)
     ambient.color.set(look.ambient)
     ambient.groundColor.set(look.bounce)
     ambient.intensity = look.fill
@@ -251,12 +258,19 @@ export function withWater(material: T.MeshLambertMaterial) {
         vec3 sky = clouds(reflected,atmosphere(reflected));
         float sheen = pow(1.-min(1.,abs(ray.y)),3.);
         float spec=max(0.,dot(reflected,solar));
-        vec3 deep = sea*(0.85+0.62*swell.x+0.53*chop.y+0.67*ripples.x);
+        float current = smoothstep(-.1,.15,chop.y + swell.x);
+        vec3 deep = mix(sea * .62, sea * vec3(.98,1.65,1.21),current);
+        deep *= .92 + .73 * ripples.x + .25 * swell.y;
         vec3 water = mix(deep,sky,0.19+0.39*sheen);
         water += sunshine*(pow(spec,150.)*0.46 + pow(spec,980.)*1.65);
-        float sparkle= smoothstep(.22,.29,tilt.x+tilt.y);
+        float sparkle= smoothstep(.17,.21,tilt.x+tilt.y);
         water += vec3(0.46,0.65,0.73)*sparkle;
         outgoingLight = mix(outgoingLight,water,ocean);
+      } else {
+        vec2 land = surfacePoint.xz;
+        float wash = texture2D(field,land*.0021).r - .5;
+        float grain = texture2D(field,land*vec2(.012,.027)).r - .5;
+        outgoingLight *= 1. + wash * vec3(.83,.56,.19) + grain * .52;
       }
       #include <opaque_fragment>`,
       )

@@ -52,58 +52,20 @@ function eyeshadow(animal: Animal) {
 }
 function irisMap(hue: string) {
   if (irisPaints.has(hue)) return irisPaints.get(hue)!
-  const map = texture(512, (c) => {
-    const rand = dice(123)
-    c.translate(256, 256)
-    const circle = (x: number, y: number, r: number, paint: string | CanvasGradient) => {
+  // Flat shapes on the same surface as the lids. Only the iris moves.
+  const map = texture(256, (c) => {
+    c.translate(128, 128)
+    const dot = (x: number, y: number, radius: number, paint: string) => {
       c.fillStyle = paint
       c.beginPath()
-      c.arc(x, y, r, 0, Math.PI * 2)
+      c.arc(x, y, radius, 0, Math.PI * 2)
       c.fill()
     }
-    const white = c.createRadialGradient(0, 39, 84, 0, 29, 228)
-    white.addColorStop(0, '#f9f3e7')
-    white.addColorStop(0.64, '#eddbcd')
-    white.addColorStop(1, '#876454')
-    c.fillStyle = white
-    c.fillRect(-256, -256, 512, 512)
-    circle(0, 0, 142, '#251219')
-    const iris = c.createLinearGradient(0, -110, 0, 153)
-    iris.addColorStop(0, '#201625')
-    iris.addColorStop(0.48, '#' + colour(hue, 0.38).getHexString())
-    iris.addColorStop(0.94, hue)
-    iris.addColorStop(1, '#492920')
-    circle(0, 0, 134, iris)
-    for (let j = 0; j < 468; j++) {
-      c.rotate(2.4)
-      c.strokeStyle = j % 2 ? '#ffda8a48' : '#180d263f'
-      c.lineWidth = rand() * 3.3
-      c.beginPath()
-      c.moveTo(0, 83 + rand() * 26)
-      c.quadraticCurveTo(rand() * 8 - 4, 115, rand() * 8 - 4, 119 + rand() * 13)
-      c.stroke()
-    }
-    c.setTransform(1, 0, 0, 1, 256, 256)
-    circle(0, -4, 88, '#0c0a12')
-    const sky = c.createLinearGradient(0, -142, 0, 69)
-    sky.addColorStop(0, '#160d1bc4')
-    sky.addColorStop(0.52, '#6b8db258')
-    sky.addColorStop(0.72, '#7887aa00')
-    circle(0, 0, 136, sky)
-    for (let i = 0; i < 18; i++) {
-      const x = rand() * 157 - 90
-      circle(x, -38 - rand() * 43 - x * x * 0.002, rand() * 4, '#cbebff77')
-    }
-    const lid = c.createLinearGradient(0, -169, 0, 26)
-    lid.addColorStop(0, '#361621bb')
-    lid.addColorStop(1, '#25112400')
-    c.fillStyle = lid
-    c.fillRect(-256, -256, 512, 286)
-    circle(-44, -62, 27, '#d8f5ff66')
-    circle(-44, -62, 20, '#ffffff')
-    circle(-14, -81, 6, '#fffdf0')
-    circle(59, 62, 10, '#ffedd4cd')
-    circle(42, 74, 4, '#fff1d5')
+    c.fillStyle = '#31202b'
+    c.fillRect(-128, -128, 256, 256)
+    dot(0, 1, 71, '#' + colour(hue, 0.56).getHexString())
+    dot(0, -15, 72, '#251929')
+    dot(-21, -24, 15, '#fffaf1')
   })
   map.wrapS = map.wrapT = T.ClampToEdgeWrapping
   irisPaints.set(hue, map)
@@ -168,7 +130,7 @@ function skullMesh(head: T.Group, look: Look, density: number) {
     } else {
       tint.multiplyScalar(0.67 + 0.23 * front + 0.22 * v)
       tint.lerp(colour('#ffe9bd'), 0.09 * Math.exp(-((eyeDist - 0.171) ** 2) * 280) * front)
-      tint.multiplyScalar(1 - 0.69 * (1 - smooth(eyeDist, 0.095, 0.177)) * front)
+      tint.multiplyScalar(1 - 0.33 * (1 - smooth(eyeDist, 0.073, 0.132)) * front)
       if (cat || tiger) {
         // Tiger markings follow the curvature of the skull, including the back.
         const angle = Math.abs(a)
@@ -217,7 +179,7 @@ function skullMesh(head: T.Group, look: Look, density: number) {
     const crest = smooth(y, 0.26, 0.47)
     d.set(p.x * 2.1, y < -0.11 ? -0.47 + cheek * 0.89 : y * 3 + 0.36, -0.61 - crest * 0.31)
     if (n.z < -0.3) d.y = -1.1
-    const clearance = smooth(Math.hypot((x - 0.209) * 0.87, y - 0.025), 0.103, 0.154)
+    const clearance = smooth(Math.hypot((x - 0.209) * 0.87, y - 0.025), 0.094, 0.135)
     if (n.z > 0.38 && clearance === 0) return 0
     const snout = n.z > 0.346 && y < -0.094 ? 0.26 + 0.74 * smooth(x, 0.144, 0.286) : 1
     if (cheek > 0.25) d.y += 0.216 * Math.sin(p.y * 62)
@@ -234,8 +196,8 @@ function sculptEye(head: T.Group, s: number, front: Front, animal: Animal) {
     cy = 0.024,
     cz = front(cx, cy)
   const eye = joint(head, cx, cy, cz)
-  const w = animal === 'Polar bear' ? 0.112 : 0.125
-  const lid = new T.MeshStandardMaterial({ color: 0x281820, roughness: 0.73 })
+  const w = animal === 'Polar bear' ? 0.085 : 0.097
+  const lid = new T.MeshBasicMaterial({ color: 0x3c2230 })
   const texture = irisMap(eyeshadow(animal)).clone()
   texture.needsUpdate = true
   const lens = new T.MeshBasicMaterial({ map: texture })
@@ -247,12 +209,12 @@ function sculptEye(head: T.Group, s: number, front: Front, animal: Animal) {
       (u, v) => {
         const t = 2 * u - 1,
           f = Math.sqrt(Math.max(0, 1 - t * t))
-        const x = (w + (dark ? 0.009 : 0)) * t
+        const x = (w + (dark ? 0.006 : 0)) * t
         const h = (v * 2 - 1) * f
         const y =
-          (h >= 0 ? 0.104 + (dark ? 0.014 : 0) : 0.085 + (dark ? 0.005 : 0)) * h + t * 0.019 * s + 0.004
-        const z = front(cx + x, cy + y) - cz + 0.008 + (dark ? 0 : 0.004) + 0.015 * (1 - t * t - h * h)
-        return [x, y, z, undefined, 0.5 + (x + s * 0.012) / 0.363, 0.5 + (y - 0.007) / 0.363]
+          (h >= 0 ? 0.093 + (dark ? 0.009 : 0) : 0.076 + (dark ? 0.004 : 0)) * h + t * 0.011 * s + 0.004
+        const z = front(cx + x, cy + y) - cz + 0.005 + (dark ? 0 : 0.002)
+        return [x, y, z, undefined, 0.5 + (x + s * 0.009) / 0.291, 0.5 + (y - 0.006) / 0.291]
       },
       false,
     )
@@ -262,22 +224,23 @@ function sculptEye(head: T.Group, s: number, front: Front, animal: Animal) {
   const lash: Knot[] = []
   for (let i = 0; i <= 16; i++) {
     const a = 1.82 - i * 0.116,
-      x = s * 0.129 * Math.cos(a),
-      y = 0.11 * Math.sin(a) + 0.019 * Math.cos(a) + 0.006
-    lash.push([x, y, front(cx + x, cy + y) - cz + 0.013, 0.003 + 0.009 * Math.sin(i * 0.182)])
+      x = s * (w + 0.003) * Math.cos(a),
+      y = 0.097 * Math.sin(a) + 0.011 * Math.cos(a) + 0.004
+    lash.push([x, y, front(cx + x, cy + y) - cz + 0.008, 0.002 + 0.006 * Math.sin(i * 0.182)])
   }
-  lash.push([s * 0.151, 0.035, front(cx + s * 0.151, cy + 0.035) - cz + 0.012, 0.0005])
+  const tip = s * (w + 0.021)
+  lash.push([tip, 0.028, front(cx + tip, cy + 0.028) - cz + 0.007, 0.0005])
   sweep(eye, lid, lash, 0.68).castShadow = false
-  const ridge = joint(head, cx, 0.207, front(cx, 0.207))
+  const ridge = joint(head, cx, 0.18, front(cx, 0.18))
   const brow: Knot[] = []
   for (let j = 0; j <= 9; j++) {
     const k = j / 9
-    const x = (k - 0.48) * 0.201 * s,
+    const x = (k - 0.48) * 0.175 * s,
       y = 0.039 * Math.sin(Math.PI * k) - 0.016 * k
     brow.push([
       x,
       y,
-      front(cx + x, 0.207 + y) - ridge.position.z + 0.007,
+      front(cx + x, 0.18 + y) - ridge.position.z + 0.007,
       0.001 + 0.017 * Math.pow(Math.sin(Math.PI * k), 0.66) * (1.42 - k),
     ])
   }
@@ -285,9 +248,10 @@ function sculptEye(head: T.Group, s: number, front: Front, animal: Animal) {
   return (blink: number, gaze: number, browLift: number, down: number) => {
     texture.offset.y = down * 0.016
     texture.offset.x = gaze
-    eye.scale.y = 1 - 0.951 * blink
+    lens.visible = blink < 0.82
+    eye.scale.y = 1 - 0.939 * blink
     eye.position.z = cz + 0.009 * blink
-    ridge.position.y = 0.207 + browLift - 0.009 * blink
+    ridge.position.y = 0.18 + browLift - 0.009 * blink
     ridge.position.z = front(cx, ridge.position.y)
   }
 }

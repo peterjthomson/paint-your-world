@@ -1,8 +1,16 @@
-# Create & Explore by Fox V3.2
+# Create & Explore by Fox V3.3
 
-Choose an animal, dress up and make a little home on Buchanan Street in Devonport. The village has stone lanes, autumn gardens and a view across Waitematā Harbour. The wider world and all eight ways of getting around are still here.
+Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Walk the stone lanes with your pet, then fly over the gardens and out across Waitematā Harbour.
 
 ![Peaches comes over to meet the player and Maple the Labrador puppy in Devonport](docs/meet-peaches.jpg)
+
+## A closer look at V3.3
+
+Open **Me → Zoom** and turn your character. All eight animals have flatter eyes with a single glint and a crescent of colour. Watch the brows lift and the gaze shift as the animal blinks.
+
+![The fox, cat, dog, polar bear, penguin, lemur, tiger and cheetah in the wardrobe](docs/animal-portraits.jpg)
+
+On Buchanan Street, look for little lights drifting between the flowers. Open **Home** to see the lanterns, shutters and chimney pots up close. Try **L** outside to see the same brushwork in daylight, golden hour and blue hour.
 
 ## Meet a pet
 
@@ -129,6 +137,8 @@ To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL
 
 - [Streets GL](https://github.com/StrandedKitty/streets-gl), [OSM Buildings](https://github.com/OSMBuildings/OSMBuildings) and [ThreeGeoPlay](https://github.com/lorenzoMezza/Three-geo-play) informed the comparison of complete map renderers. [three-map-terrain](https://github.com/whidrubeld/three-map-terrain) provides a compact MIT-licensed foundation with elevation sampling, vector tile decoding, Mercator conversion, draped roads, bridges and building extrusion in Three.js meshes. This lets the game raycast against the same geometry it displays.
 - `src/earth.ts` streams terrain tiles around a local origin, shares zoom-14 vector sources across layers and drops distant tiles. `src/landscape.ts` batches the procedural cottages, trees, flowers and street furniture into instanced meshes with distance-dependent detail.
+- `src/pigment.ts` layers brush marks at several scales. Scenery uses world coordinates and moving animals and vehicles carry the grain with them. A neighbourhood mask shades the ground under buildings, trees and flower beds.
+- `src/garden.ts` builds curved leaves, petal clusters and the little drifting lights along the verges. All the lights share one draw call.
 - `src/horizon.ts` extends the detailed terrain with two lower-resolution layers. Zoom 14 adds building silhouettes, roads and trees. Zoom 12 carries the broader coastline and relief. A parent tile only hides an area after its replacement loads. The minimap reuses these same drawings. `src/tiles.ts` shares vector and elevation requests between layers.
 - `src/paint.ts` records geographic coordinates, surface normals, feature or generated owner IDs, colours and pattern parameters independently of the source data. [DecalGeometry](https://threejs.org/docs/pages/DecalGeometry.html) clips projections to surfaces. A canvas texture atlas and one combined mesh keep the draw count independent of the splash count. A large source map edit may change where a stored splash appears.
 - `src/motion.ts` integrates speed, steering and sideways slip. `src/wake.ts` renders temporary spray, sparks and wing trails independently of saved paint.

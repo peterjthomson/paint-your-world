@@ -1,3 +1,4 @@
+import { brushed } from './pigment'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {
@@ -58,7 +59,7 @@ const dark = '#324754',
   cream = '#fff3ce',
   red = '#e1473e',
   teal = '#1c999e'
-const paintwork = new T.MeshStandardMaterial({ color: red, roughness: 0.29, metalness: 0.07 })
+const paintwork = brushed(new T.MeshStandardMaterial({ color: red, roughness: 0.42, metalness: 0.07 }))
 const materials = new Map<string, T.Material>()
 const box = new RoundedBoxGeometry(1, 1, 1, 2, 0.115)
 const ball = new T.SphereGeometry(0.5, 24, 16)
@@ -78,7 +79,7 @@ function model(mode: Mode) {
     d: number,
   ) {
     if (color !== 'paint' && !materials.has(color))
-      materials.set(color, new T.MeshStandardMaterial({ color }))
+      materials.set(color, brushed(new T.MeshStandardMaterial({ color })))
     const m = new T.Mesh(g, color === 'paint' ? paintwork : materials.get(color))
     m.scale.set(w, h, d)
     m.position.set(x, y, z)

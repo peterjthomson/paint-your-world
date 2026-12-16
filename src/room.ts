@@ -1,3 +1,4 @@
+import { painted } from './pigment'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { dice, texture } from './art'
@@ -152,7 +153,10 @@ function part(
 ) {
   if (!(color instanceof T.Material)) {
     if (!mats.has(color))
-      mats.set(color, new T.MeshLambertMaterial(typeof color === 'string' ? { color } : { map: color }))
+      mats.set(
+        color,
+        painted(new T.MeshLambertMaterial(typeof color === 'string' ? { color } : { map: color })),
+      )
     color = mats.get(color)!
   }
   const mesh = new T.Mesh(geo, color)

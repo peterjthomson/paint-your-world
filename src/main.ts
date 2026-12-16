@@ -35,7 +35,7 @@ Object.assign(sun.shadow.camera, { left: -23, right: 23, top: 23, bottom: -23, n
 sun.shadow.mapSize.set(2048, 2048)
 sun.shadow.normalBias = 0.024
 sun.shadow.bias = -0.00025
-sun.shadow.radius = 3
+sun.shadow.radius = 4.5
 const ambient = new T.HemisphereLight()
 scene.add(sun, sun.target, ambient)
 const daylight = sky(scene, sun, ambient, mist)
@@ -221,7 +221,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   const focus = position.clone()
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
-  mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.0042 : 0.0016, 0.00025, Math.sqrt(high))
+  mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.009 : 0.0021, 0.00025, Math.sqrt(high))
   if (rides.mode === 'Jet Ski' || rides.mode === 'Boat') mist.density = 0.00031
   if (plane) mist.density = Math.min(mist.density, 0.00065)
   const near = rides.pilot ? 0.21 : plane ? T.MathUtils.lerp(0.45, 1.8, high) : 0.18

@@ -1,3 +1,4 @@
+import { brushed } from './pigment'
 import * as T from 'three'
 import { surface } from './sculpt'
 
@@ -47,7 +48,7 @@ export const animalsById = new Map([...locals, housePuppy].map((a) => [a.id, a])
 
 const dark = '#251a27',
   cream = '#fff1d6'
-const china = new T.MeshLambertMaterial()
+const china = brushed(new T.MeshLambertMaterial())
 const bright = new T.MeshBasicMaterial()
 const ball = new T.SphereGeometry(1, 16, 12)
 const small = new T.SphereGeometry(1, 9, 7)
@@ -74,7 +75,7 @@ function tailShape(dog: boolean) {
 }
 const curled = tailShape(false),
   wagging = tailShape(true)
-const striped = new T.MeshLambertMaterial({ vertexColors: true })
+const striped = brushed(new T.MeshLambertMaterial({ vertexColors: true }))
 const heart = new T.Shape()
 heart.moveTo(0, -0.87)
 heart.bezierCurveTo(-2, 0.49, -0.5, 1.34, 0, 0.58)
@@ -334,8 +335,17 @@ export class Critters {
           s * 0.34,
           -s * 0.17,
         )
-        m.put(head, dark, s * 0.133, 0.048, 0.266, 0.055, 0.068 * blink, 0.034, 0, s * 0.39)
-        this.eyes.put(head, '#fffdf0', s * 0.134 - 0.012, 0.07, 0.301, 0.015, 0.017 * blink, 0.009)
+        m.put(head, dark, s * 0.133, 0.048, 0.271, 0.052, 0.065 * blink, 0.022, 0, s * 0.39)
+        this.eyes.put(
+          head,
+          '#fffdf0',
+          s * 0.134 - 0.012,
+          0.048 + 0.021 * blink,
+          0.292,
+          0.014,
+          0.016 * blink,
+          0.008,
+        )
         m.put(head, cream, s * 0.062, -0.088, 0.254, 0.113, 0.091, dog ? 0.135 : 0.079)
         if (!dog) m.put(head, '#fda28d', s * 0.204, -0.037, 0.241, 0.053, 0.026, 0.011, 0, s * 0.65)
       } else m.put(head, dark, s * 0.135, 0.056, 0.26, 0.045, 0.061, 0.042)

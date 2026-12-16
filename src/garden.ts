@@ -1,55 +1,109 @@
 import * as T from 'three'
 import { dice, texture } from './art'
 
-// Short sprays of overlapping, folded leaves. The tips catch more light
-// than the undersides and the crown still has gaps to see the sky through.
+// A clump has one irregular, softly shaded core under the individual leaves.
+// Use the same silhouette by itself beyond the distance of the leaf sprays.
+export function foliage() {
+  const geometry = new T.IcosahedronGeometry(0.5, 2)
+  const p = geometry.attributes.position
+  const tint = []
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i)
+    const k = 1 + 0.105 * Math.sin(x * 18 + y * 11) + 0.083 * Math.cos(z * 17 - y * 14)
+    p.setXYZ(i, x * k, y * k, z * k)
+    const light = 0.71 + 0.86 * y
+    tint.push(light * (1 + 0.4 * y), light, light * (1 - 0.4 * y))
+  }
+  geometry.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
+  return geometry
+}
+
+// Indexed leaf ribbons arch out from a stem. Colour grades from a cool
+// shadow at the fold to yellow-green at the sunlit tip.
 export function spray(grass = false) {
   const rand = dice(grass ? 313 : 452)
   const pos: number[] = [],
     col: number[] = [],
-    norm: number[] = []
-  const up = new T.Vector3(0, 1, 0)
-  for (let j = 0; j < (grass ? 27 : 146); j++) {
+    norm: number[] = [],
+    triangles: number[] = []
+  const leaf = [
+    [0, 0, 0.41],
+    [0.32, -0.91, 0.73],
+    [0.32, 0.91, 0.87],
+    [0.71, -0.78, 0.98],
+    [0.71, 0.78, 1.17],
+    [1, 0, 1.32],
+  ]
+  for (let j = 0; j < (grass ? 32 : 94); j++) {
     const a = j * 2.4,
       r = Math.sqrt(rand()),
-      x = Math.sin(a) * r * 0.45,
-      z = Math.cos(a) * r * 0.45
-    const y = grass ? 0 : (rand() - 0.38) * 0.79 * Math.sqrt(1 - r * r)
-    const light = 0.54 + rand() * 0.49 + y * 0.56
-    const l = grass ? 0.13 + rand() * 0.39 : 0.112 + rand() * 0.226,
-      w = grass ? 0.026 + rand() * 0.041 : 0.042 + rand() * 0.079
+      x = Math.sin(a) * r * (grass ? 0.32 : 0.422),
+      z = Math.cos(a) * r * (grass ? 0.32 : 0.422)
+    const y = grass ? 0 : (rand() - 0.38) * 0.84 * Math.sqrt(1 - r * r)
+    const light = 0.62 + rand() * 0.55 + y * 0.61
+    const l = grass ? 0.23 + rand() * 0.35 : 0.119 + rand() * 0.14,
+      w = grass ? 0.023 + rand() * 0.035 : 0.038 + rand() * 0.047
     const angle = a + rand() * 1.7 - 0.85,
       dx = Math.sin(angle),
       dz = Math.cos(angle)
-    const lift = grass ? 1 : rand() * 0.9 - 0.58
-    const normal = new T.Vector3(x, 0.38 + y, z).normalize()
-    for (const [along, across, k] of [
-      [-0.47, 0, 0.62],
-      [0.01, 1, 0.88],
-      [0.58, 0, 1.34],
-      [-0.47, 0, 0.62],
-      [0.58, 0, 1.34],
-      [0.01, -1, 0.93],
-    ]) {
-      const h = grass ? along + 0.47 : along
+    const lift = grass ? 0.56 + rand() * 0.38 : rand() - 0.6
+    const start = pos.length / 3
+    for (const [u, across, k] of leaf) {
+      const length = l * u * (grass ? 0.19 + u * 0.54 : 0.87)
+      const arch = u * (1 - u) * (grass ? 1.2 : 0.59)
       pos.push(
-        x + l * dx * h * 0.65 + dz * w * across,
-        y + l * h * lift - 0.021 * Math.abs(across),
-        z + l * dz * h * 0.65 - dx * w * across,
+        x + dx * length + dz * w * across,
+        y + l * (u * lift + arch) + 0.25 * w * across,
+        z + dz * length - dx * w * across,
       )
-      col.push(light * k, light * k, light * k * 0.91)
-      norm.push(
-        ...normal
-          .clone()
-          .lerp(up, 0.25 + along * 0.26)
-          .toArray(),
+      col.push(light * k * (0.76 + 0.29 * u), light * k, light * k * (1.27 - 0.5 * u))
+      const normal = new T.Vector3(
+        dx * (1 - u) + dz * across * 0.24,
+        0.54 + u,
+        dz * (1 - u) - dx * across * 0.24,
       )
+      norm.push(...normal.normalize().toArray())
     }
+    for (const i of [0, 1, 2, 1, 3, 2, 3, 4, 2, 3, 5, 4]) triangles.push(start + i)
   }
   const geo = new T.BufferGeometry()
   for (const [name, data] of Object.entries({ position: pos, color: col, normal: norm }))
     geo.setAttribute(name, new T.Float32BufferAttribute(data, 3))
+  geo.setIndex(triangles)
   return geo
+}
+
+export function blossom() {
+  const pos: number[] = [],
+    col: number[] = [],
+    triangles: number[] = []
+  // Spoon-shaped petals around a shallow cup, tilted towards the lane.
+  for (let j = 0; j < 7; j++) {
+    const a = (j * Math.PI * 2) / 7,
+      x = Math.cos(a),
+      y = Math.sin(a)
+    const start = pos.length / 3
+    for (const [u, v, z] of [
+      [0.04, 0, 0],
+      [0.28, -0.145, 0.036],
+      [0.28, 0.145, 0.036],
+      [0.447, -0.107, 0.093],
+      [0.447, 0.107, 0.093],
+      [0.49, 0, 0.086],
+    ]) {
+      pos.push(x * u - y * v, y * u + x * v, z + u * 0.045 * (j % 3))
+      col.push(0.74 + u, 0.46 + u * 1.4, 0.45 + u * 1.55)
+    }
+    for (const i of [0, 1, 2, 1, 3, 2, 3, 4, 2, 3, 5, 4]) triangles.push(start + i)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(col, 3))
+  geo.setIndex(triangles)
+  geo.computeVertexNormals()
+  return geo.rotateX(-0.87)
 }
 
 export function flagstones() {
@@ -110,4 +164,54 @@ export function flagstones() {
   })
   map.repeat.y = 1 / 6
   return map
+}
+
+// Tiny pools of light near flowers, placed in the world so they pass behind
+// walls and fade away in flight. The whole neighbourhood is one draw call.
+const sunlight = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+  uniforms: { time: { value: 0 } },
+  vertexShader: `
+    uniform float time;
+    varying float brightness;
+    varying vec3 tint;
+    void main() {
+      float phase = dot(position.xz,vec2(1.73,3.28));
+      vec3 p = position + vec3(.36*sin(phase+time*.59), .21*cos(time*.81+phase), .24*cos(phase-time*.66));
+      vec4 mv = modelViewMatrix * vec4(p,1.);
+      gl_Position = projectionMatrix * mv;
+      gl_PointSize = clamp(164./max(1., -mv.z), 3., 36.);
+      float fade = smoothstep(1.,3.,-mv.z) * (1.-smoothstep(9.,24.,-mv.z));
+      brightness = fade * (.47+.44*sin(time*1.6+phase));
+      tint = sin(phase) > .75 ? vec3(.28,.72,1.) : vec3(1.,.78,.26);
+    }`,
+  fragmentShader: `
+    varying float brightness;
+    varying vec3 tint;
+    void main() {
+      float r = length(gl_PointCoord - .5);
+      float halo = .38*exp(-r*r*23.) + 1.-smoothstep(.047,.12,r);
+      gl_FragColor = vec4(tint, halo*brightness);
+      #include <colorspace_fragment>
+    }`,
+})
+sunlight.onBeforeRender = () => {
+  sunlight.uniforms.time.value = performance.now() * 0.001
+}
+
+export function fireflies(plants: T.Matrix4[]) {
+  const positions = []
+  for (const m of plants) {
+    const { x, y, z } = new T.Vector3().setFromMatrixPosition(m)
+    const seed = Math.sin(x * 7.1 + z * 4.5)
+    if (seed < 0.16) continue
+    positions.push(x + seed * 0.39, y + 0.46 + 1.58 * seed ** 3, z)
+  }
+  const geometry = new T.BufferGeometry()
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  const motes = new T.Points(geometry, sunlight)
+  motes.raycast = () => {}
+  return motes
 }

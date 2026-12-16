@@ -1,10 +1,11 @@
+import { brushed } from './pigment'
 import * as T from 'three'
 import type { Earth } from './earth'
 
 // A few non-interactive neighbours walk little stretches of pavement. They
 // live outside the paintable world so passing through a cast never steals it.
 const oval = new T.SphereGeometry(0.5, 10, 8)
-const material = new T.MeshLambertMaterial()
+const material = brushed(new T.MeshLambertMaterial())
 const coats = ['#e99a59', '#e4bd89', '#9c7164', '#e1e3df', '#bc9989']
 const shirts = ['#d25e4f', '#2b8293', '#d48b30', '#6c789f', '#4d9279']
 const limit = 12
