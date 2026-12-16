@@ -66,7 +66,7 @@ export class Wake {
     this.drops.forEach((d) => (d.life = 0))
   }
   update(player: T.Group, mode: Mode, motion: Motion, rolling: boolean, dt: number) {
-    const sea = mode === 'Jet Ski' || mode === 'Boat'
+    const sea = mode === 'Jet Ski' || mode === 'Boat' || mode === 'Hovercraft'
     const flying = mode === 'Plane'
     const sliding = motion.drift && Math.abs(motion.slip) > 0.17
     const active =

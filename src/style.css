@@ -1218,3 +1218,71 @@ input {
     bottom: 125px;
   }
 }
+
+body[data-transfer='skydive'] :is(#lifeDock, #doorAction, #handling, #tools, #rideActions, #invitation) {
+  display: none;
+}
+@media (max-width: 650px) {
+  #transport.expanded #modes {
+    width: min(93vw, 292px);
+    border-radius: 25px;
+    gap: 5px;
+  }
+  #modes button {
+    width: min(12.9vw, 40px);
+    height: 39px;
+  }
+}
+body[data-ride='Submarine'] #tools > :not(#palette) {
+  display: none;
+}
+#modes button span {
+  display: none;
+}
+@media (min-width: 1230px) and (max-width: 1430px) {
+  #modes button {
+    width: clamp(29px, 2.44vw, 35px);
+    height: 35px;
+  }
+  #modes {
+    gap: 0;
+  }
+}
+@media (max-width: 1229px) {
+  #transport.expanded #modes {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: min(95vw, 373px);
+    gap: 3px;
+    padding: 6px;
+    border-radius: 24px;
+  }
+  #modes button span {
+    display: block;
+    font-size: clamp(10px, 2.87vw, 12px);
+  }
+  #modes button {
+    width: 100%;
+    flex-direction: column;
+    gap: 4px;
+    height: 56px;
+    border-radius: 17px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #transport.expanded #modes {
+    grid-template-columns: repeat(6, 1fr);
+    width: min(93vw, 504px);
+  }
+}
+#waterline {
+  pointer-events: none;
+  position: absolute;
+  inset: -62% 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at 74% 46%, #defceaaf, transparent 38%),
+    radial-gradient(circle at 18% 38%, transparent 0 10px, #eefff98c 11px, transparent 15px) 0 0/230px 209px,
+    radial-gradient(circle at 60% 74%, transparent 0 4px, #fff9 5px, transparent 7px) 0 0/164px 167px,
+    linear-gradient(#d8fff1, #5bebe3ee 39%, #188ca9d9 58%, transparent);
+}

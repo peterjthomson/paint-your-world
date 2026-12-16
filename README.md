@@ -1,6 +1,22 @@
-# Create & Explore by Fox V3.4
+# Create & Explore by Fox V3.5
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
+
+## From the road to the reef
+
+Take the **Quad bike** down Buchanan Street, keep moving and switch to **Hovercraft**. The quad turns tightly and leaves two strips of tyre prints. The hovercraft slides farther and carries you across the shoreline. Both can drift and boost.
+
+![Hovering above the street on a cushion of air](docs/hovercraft.jpg)
+
+Fly up over the rooftops in the **Plane** and choose **Walk** or another ride. Watch your character jump, open a striped parachute and glide down to the next ride. Changing rides keeps some of your speed within the new vehicle's limits. Reduced motion skips the jump and the camera rush.
+
+![A striped parachute opens over Devonport](docs/skydive.jpg)
+
+Choose **Submarine** to dive. If there is no suitable water nearby, the game launches from Waitematā Harbour. Explore at 12 metres, steer through the fish and change the colour of the bubble trail. Tap **Surface** to come up and **Dive** to go back down. On a keyboard, **C** toggles between them. Hold **E** to rise and **Q** to dive as deep as 15 metres.
+
+![Schools of fish beside the submarine, with shafts of light on the reef](docs/submarine.jpg)
+
+The submarine follows mapped water boundaries. The seafloor, coral and swimming fish are generated for play. The depth gauge shows game depth.
 
 ## Build on the streets around you
 
@@ -111,8 +127,8 @@ Open the local address shown by Vite. No API key, database or account is needed.
 - Drag the scene to look around and scroll to zoom. The compass and north-up minimap follow the camera. Moving in a steerable vehicle gently brings the camera back behind you.
 - Tap the minimap or **Map**, or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
 - Try **Village shops** for the shopfronts or **Takarunga** for Mount Victoria. Use **Devonport** to return to Buchanan Street.
-- Keys **1–8** select Walk, Bike, Scooter, Car, Train, Boat, Plane and Jet Ski in that order.
-- While riding, choose a trail colour. Open the splat menu for plane patterns, trail sizes and **Clean a whole object**. Outside the plane, **E** selects the eraser. **Escape** returns to trails and **Z** undoes the last change.
+- Keys **1–8** select Walk, Bike, Scooter, Car, Train, Boat, Plane and Jet Ski in that order. **9** selects Quad bike, **0** selects Hovercraft and **U** selects Submarine.
+- While riding, choose a trail colour. Open the splat menu for plane patterns, trail sizes and **Clean a whole object**. Outside the plane and submarine, **E** selects the eraser. **Escape** returns to trails and **Z** undoes the last change.
 - Use the transport buttons on the right. On narrow screens, tap the current ride to open it. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting.
 - For real tracks, try **Map → Wellington train → Travel**. Press **W** to leave the station. Use **Map → Devonport → Travel** to get back.
 
@@ -124,6 +140,9 @@ Open the local address shown by Vite. No API key, database or account is needed.
 | Train           | Luminous lines, a wash across the track bed and splashes on nearby scenery |
 | Boat            | A widening wake of colour                                                  |
 | Jet Ski         | Two curving jets of paint with droplets and a temporary foamy wake         |
+| Quad bike       | Paired tyre prints                                                             |
+| Hovercraft      | Arcs of colour fanning out behind the skirt                                  |
+| Submarine       | Temporary coloured bubbles                                                    |
 | Propeller plane | Rapid forward splashes from alternate wings using the selected pattern     |
 
 ## What is saved
@@ -152,6 +171,9 @@ npm test
 To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
+
+- `src/transfer.ts` animates the rider, parachute and vehicle handover. `src/motion.ts` limits the momentum carried between rides.
+- `src/reef.ts` keeps the player's horizontal position and replaces the water surface view with a procedural seabed, instanced fish, light shafts and bubbles during a dive.
 
 - `src/plot.ts` stores session changes by building ID and anchors new volumes to local geographic coordinates. `src/creative.ts` handles picking, camera gestures and edit history.
 - `src/earth.ts` reapplies additions as terrain streams, including adjustments to the original building extrusions and collisions. `src/landscape.ts` redraws cottages. `src/architecture.ts` builds connected roofs, turrets, garden walls, paths and plants with instanced meshes.

@@ -434,6 +434,7 @@ export function dressBody(body: T.Group, torso: T.Group, look: Look, density: nu
     sitting: boolean,
     riding: boolean,
     cupped: number,
+    drop?: number,
   ) => {
     for (const { leg, knee, s, shoulder, elbow, hold, hand } of legs) {
       const swing = moving ? Math.sin(phase) * s : 0
@@ -454,6 +455,15 @@ export function dressBody(body: T.Group, torso: T.Group, look: Look, density: nu
       if (cupped > 0) {
         target.copy(shoulder.quaternion).invert().multiply(hold)
         elbow.quaternion.slerp(target, cupped)
+      }
+      shoulder.rotation.z = s * (look.outfit === 'Robe' ? 0.343 : 0.257)
+      if (drop !== undefined) {
+        const open = T.MathUtils.smoothstep(drop, 0.19, 0.41)
+        const airborne = 1 - T.MathUtils.smoothstep(drop, 0.83, 1)
+        shoulder.rotation.z = s * T.MathUtils.lerp(0.257, 1.44 + 0.91 * open, airborne)
+        shoulder.rotation.x *= 1 - airborne
+        knee.rotation.x = 0.59 * airborne
+        leg.rotation.x = airborne * (0.35 - 0.81 * open)
       }
       hand.rotation.z = -s * (0.159 + 0.228 * cupped)
       hand.position.y = look.outfit === 'Robe' ? -0.31 - 0.019 * cupped : -0.266

@@ -6,6 +6,7 @@ import { Studio } from './studio'
 import { Wildlife } from './wildlife'
 import { life } from './life'
 import { navigate } from './navigation'
+import { Reef } from './reef'
 import { sky } from './sky'
 import { glow } from './landscape'
 import { controls, game, get, movement, settings, tell, view } from './controls'
@@ -15,6 +16,7 @@ import { setupPalette } from './patterns'
 import { read, save } from './storage'
 
 const scene = new T.Scene()
+let reef: Reef | undefined
 const mist = new T.FogExp2(0xd3e5f0, 0.0028)
 scene.fog = mist
 const renderer = new T.WebGLRenderer({ canvas: game, antialias: true, alpha: false })
@@ -44,7 +46,13 @@ scene.add(player.body)
 
 setupPalette()
 const paint = new Paint(scene, player.body)
-const rides = new Rides(player.body, player.rider, paint, scene, () => void travel(harbour, true))
+const rides = new Rides(
+  player.body,
+  player.rider,
+  paint,
+  scene,
+  (mode) => void travel(harbour, true, false, undefined, mode),
+)
 let earth: Earth,
   loading = false
 const position = player.body.position
@@ -136,7 +144,13 @@ get('mapButton').onclick = get('place').onclick = async () => {
   }
 }
 get('minimap').onclick = () => get('mapButton').click()
-async function travel(place: Place, saved = false, rail = false, restoredView?: typeof view) {
+async function travel(
+  place: Place,
+  saved = false,
+  rail = false,
+  restoredView?: typeof view,
+  watercraft: 'Jet Ski' | 'Submarine' = 'Jet Ski',
+) {
   if (loading) return
   get('place').disabled = get('mapButton').disabled = true
   loading = true
@@ -174,7 +188,7 @@ async function travel(place: Place, saved = false, rail = false, restoredView?: 
   if (rail) rides.choose('Train')
   if (place === harbour) {
     view.yaw = 2.16
-    if (earth.inWater(p)) rides.choose('Jet Ski')
+    if (earth.inWater(p)) rides.choose(watercraft)
     else tell('Harbour water could not load')
   }
   // A cottage can be selected before the first animation frame after travel.
@@ -218,12 +232,25 @@ function shadows(extent: number) {
 function frameCamera(time: number, dt: number, snapCamera = false) {
   const plane = rides.mode === 'Plane'
   const { pace, boost } = rides.motion
+  const transfer = rides.transfer
+  const drop = transfer.dropping
+  const rush = transfer.pulse
   const targetDistance =
-    (plane ? Math.max(view.distance, 6.7 / camera.aspect) : view.distance) +
+    (plane
+      ? Math.max(view.distance, 6.7 / camera.aspect)
+      : rides.mode === 'Submarine'
+        ? Math.max(view.distance, 5.35 / camera.aspect)
+        : view.distance) +
     Math.min(1, pace) * 0.48 +
-    (boost ? 0.68 : 0)
+    (boost ? 0.68 : 0) +
+    rush * (drop ? 3.8 : 1.1)
   const focusHeight = framing[rides.mode][2]
-  const pitch = Math.max(-0.075, view.pitch + rides.climb * 0.3 - Math.min(1, pace) * (plane ? 0.043 : 0.065))
+  const pitch = Math.max(
+    -0.075,
+    (drop ? 0.53 + 0.33 * rush : view.pitch) +
+      rides.climb * 0.3 -
+      Math.min(1, pace) * (plane ? 0.043 : 0.065),
+  )
   if (snapCamera) {
     cameraTilt = pitch
     cameraYaw = view.yaw
@@ -241,10 +268,20 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
   mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.009 : 0.0021, 0.00025, Math.sqrt(high))
-  if (rides.mode === 'Jet Ski' || rides.mode === 'Boat') mist.density = 0.00031
-  if (plane) mist.density = Math.min(mist.density, 0.00065)
+  if (
+    rides.mode === 'Jet Ski' ||
+    rides.mode === 'Boat' ||
+    rides.mode === 'Hovercraft' ||
+    rides.mode === 'Submarine'
+  )
+    mist.density = 0.00031
+  if (plane || drop) mist.density = Math.min(mist.density, 0.00065)
   const near = rides.pilot ? 0.21 : plane ? T.MathUtils.lerp(0.45, 1.8, high) : 0.18
-  const fov = (rides.pilot ? 74 : plane ? 57 : rides.mode === 'Car' ? 60 : 55) + pace * 3 + (boost ? 7 : 0)
+  const fov =
+    (rides.pilot ? 74 : plane ? 57 : rides.mode === 'Car' ? 60 : 55) +
+    pace * 3 +
+    (boost ? 7 : 0) +
+    rush * (drop ? 17 : 10)
   if (Math.abs(camera.near - near) > 0.01 || Math.abs(camera.fov - fov) > 0.01) {
     camera.near = near
     camera.fov = T.MathUtils.damp(camera.fov, fov, 8, dt)
@@ -259,7 +296,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   for (let d = 0.28; d < distance * Math.cos(pitch) + 0.3; d += 0.32) {
     check.set(position.x + dx * d, position.z + dz * d)
     const building = earth.obstacle(check)
-    if (plane) {
+    if (plane || drop) {
       const roof = (earth.ground(check.x, check.y) ?? 0) + (building ? building.height + 3 : 0)
       if (roof > focus.y) tilt = Math.max(tilt, Math.min(1.36, Math.atan2(roof - focus.y + 1, d)))
       continue
@@ -292,6 +329,7 @@ controls(
   (x, y) => {
     if (!earth || loading) return
     if (studio.screen !== 'street') return studio.click(x, y)
+    if (rides.transfer.dropping || rides.submerged) return
     if (rides.mode === 'Walk') {
       if (wildlife.tap(x, y, camera, position, false)) return
       const h = earth.pickHouse(x, y, camera)
@@ -302,6 +340,7 @@ controls(
   () => studio.escape(),
   (...args) => studio.drag(...args),
 )
+let underwater = false
 let previous = 0
 function frame(now: number) {
   const time = now / 1000
@@ -341,7 +380,7 @@ function frame(now: number) {
     studio.frame(time, delta)
     return
   }
-  const walking = rides.mode === 'Walk'
+  const walking = rides.mode === 'Walk' && !rides.transfer.dropping
   if (walking && !loading) nearbyDoor()
   const speed = loading || !walking ? 0 : walk(delta)
   if (!loading) {
@@ -353,10 +392,43 @@ function frame(now: number) {
     )
   }
   paint.animate(delta)
-  player.update(time, delta, speed, rides.mode, rides.motion.pace, rides.motion.turn)
+  player.update(
+    time,
+    delta,
+    speed,
+    rides.mode,
+    rides.motion.pace,
+    rides.motion.turn,
+    false,
+    0,
+    rides.transfer.dropping ? rides.transfer.progress : undefined,
+  )
   earth.neighbours.update(earth, time)
   frameCamera(time, delta)
-  if (!loading) wildlife.street(earth, position, player.body.rotation.y, rides.mode, delta)
+  if (underwater !== rides.submerged) {
+    underwater = rides.submerged
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      get('waterline').animate(
+        [
+          { opacity: 0.76, transform: 'translateY(' + (underwater ? 12 : -12) + '%)' },
+          { opacity: 0, transform: 'translateY(' + (underwater ? -39 : 39) + '%)' },
+        ],
+        { duration: 580, easing: 'ease-out' },
+      )
+  }
+  if (rides.submerged) {
+    reef ??= new Reef()
+    reef.render(renderer, player.body, camera, time, rides.depth, rides.painting)
+    return
+  }
+  if (!loading)
+    wildlife.street(
+      earth,
+      position,
+      player.body.rotation.y,
+      rides.transfer.dropping ? 'Plane' : rides.mode,
+      delta,
+    )
   renderer.render(scene, camera)
 }
 renderer.setAnimationLoop(frame)

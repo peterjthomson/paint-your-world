@@ -82,13 +82,17 @@ export function navigate(world: Earth, p: T.Vector3, yaw: number, rides: Rides, 
   radar.stroke()
   radar.fill()
   radar.shadowBlur = 0
-  readout.hidden = rides.mode === 'Walk'
+  readout.hidden = rides.mode === 'Walk' && !rides.transfer.dropping
   const moved = Math.hypot(p.x - previous.x, p.z - previous.z)
   if (!readout.hidden)
     readout.textContent =
       Math.round(rides.velocity * 3.6) +
       ' km/h' +
-      (rides.mode === 'Plane' ? '  ·  ' + Math.round(rides.altitude) + ' m' : '')
+      (rides.mode === 'Submarine' && !rides.transfer.dropping
+        ? '  ·  ' + Math.round(rides.depth) + ' m deep'
+        : rides.mode === 'Plane' || rides.transfer.dropping
+          ? '  ·  ' + Math.round(rides.altitude) + ' m'
+          : '')
   if (rides.mode !== 'Walk' || (moved > 0.08 && moved < 30)) get('tips').classList.add('learned')
   previous.copy(p)
 }

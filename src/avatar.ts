@@ -173,12 +173,13 @@ function model(look: Look, density: number) {
     turn: number,
     sitting = false,
     closeUp = 0,
+    drop?: number,
   ) {
     const flying = mode === 'Plane'
-    const jet = mode === 'Jet Ski'
+    const jet = mode === 'Jet Ski' || mode === 'Hovercraft' || mode === 'Quad bike'
     goggles.visible = flying || jet
     headset.visible = flying
-    vest.visible = jet || mode === 'Boat'
+    vest.visible = (jet && mode !== 'Quad bike') || mode === 'Boat'
     bag.visible = !vest.visible && outfit === 'Coat'
     shadow.visible = mode === 'Walk'
     const wind = Math.min(1, pace)
@@ -195,10 +196,10 @@ function model(look: Look, density: number) {
     head.rotation.x = -0.073 + 0.02 * Math.cos(time * 1.94) + 0.106 * cupped
     head.rotation.y = 0.084 * Math.sin(1.62 * time) - 0.41 * turn * wind
     head.rotation.z = 0.041 * Math.cos(1.47 * time)
-    pose(time, step, !!walk, sitting, mode !== 'Walk', cupped)
+    pose(time, step, !!walk, sitting, mode !== 'Walk', cupped, drop)
     expression(time, wind, turn, cupped)
     tail.visible = !sitting
-    shadow.visible &&= !sitting
+    shadow.visible &&= !sitting && drop === undefined
     tail.rotation.y = Math.sin(2.9 * time) * 0.28 - wind * 0.61 + turn * 0.23
     tail.rotation.z = 0.08 * Math.sin(time * 3.24) - (raisedTail ? 0.26 : 0)
   }

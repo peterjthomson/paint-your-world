@@ -3,6 +3,9 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {
   PersonWalking,
+  Tractor,
+  Fan,
+  Fish,
   Bike,
   Scooter,
   CarFront,
@@ -16,6 +19,7 @@ import {
 } from 'lucide'
 import { boosting, drifting, get, settings, tell, tool, view, steering, lift, lastLook } from './controls'
 import { home, nearest, type Earth, type Street } from './earth'
+import { Transfer } from './transfer'
 import { Motion } from './motion'
 import { cockpit } from './cockpit'
 import { Wake } from './wake'
@@ -30,10 +34,16 @@ const modes = {
   Boat: Ship,
   Plane,
   'Jet Ski': Waves,
+  'Quad bike': Tractor,
+  Hovercraft: Fan,
+  Submarine: Fish,
 }
 // Pitch, chase distance and focus height. Frame a stretch of the trail
 // behind the car and train, and leave space above the pilot for the horizon.
 export const framing = {
+  'Quad bike': [0.24, 6.9, 1.6],
+  Hovercraft: [0.28, 8.6, 1.53],
+  Submarine: [0.14, 8.3, 1.16],
   Walk: [0.17, 6.5, 1.86],
   Bike: [0.22, 7.1, 1.76],
   Scooter: [0.19, 6.6, 1.64],
@@ -46,6 +56,9 @@ export const framing = {
 export type Mode = keyof typeof modes
 const effect = {
   Walk: '',
+  'Quad bike': 'Tyre prints',
+  Hovercraft: 'Fan wash',
+  Submarine: 'Bubbles',
   Car: 'Snail trail',
   Train: 'Rail glow',
   Plane: 'Paint spray',
@@ -183,6 +196,104 @@ function model(mode: Mode) {
       shape(box, gold, side * 0.61, 0.49, 0.56, 0.08, 0.14, 0.75).rotation.x = 0.13
     }
   }
+  if (mode === 'Quad bike') {
+    wheels(0.69, 0.37, 0.78, gold)
+    for (const hub of axles) {
+      for (let j = 0; j < 12; j++) {
+        const a = (j * Math.PI) / 6
+        const tread = shape(box, '#1d2c39', 0, 0.358 * Math.cos(a), 0.358 * Math.sin(a), 0.34, 0.054, 0.118)
+        tread.rotation.x = a
+        hub.add(tread)
+      }
+    }
+    shape(box, dark, 0, 0.43, 0, 1, 0.36, 1.93)
+    shape(box, 'paint', 0, 0.664, 0.012, 1.13, 0.424, 2.04)
+    shape(box, wood, 0, 0.923, -0.19, 0.67, 0.189, 1.13)
+    shape(box, cream, 0, 0.94, 0.67, 0.739, 0.24, 0.739).rotation.x = 0.16
+    shape(box, dark, 0, 1.15, 0.628, 0.112, 0.499, 0.131).rotation.x = -0.27
+    shape(box, dark, 0, 1.39, 0.536, 1.23, 0.1, 0.105)
+    for (const side of [-1, 1]) {
+      for (const z of [-0.77, 0.77]) {
+        shape(box, 'paint', side * 0.59, 0.81, z, 0.628, 0.15, 0.91).rotation.x = z * 0.11
+        shape(box, cream, side * 0.865, 0.829, z, 0.05, 0.07, 0.73).rotation.x = z * 0.11
+      }
+      shape(ball, cream, side * 0.322, 0.676, 1.014, 0.34, 0.25, 0.121)
+      shape(box, dark, side * 0.438, 0.99, -0.936, 0.075, 0.35, 0.075)
+      shape(box, '#ff6340', side * 0.368, 0.726, -1.037, 0.234, 0.122, 0.07)
+      shape(box, dark, side * 0.425, 0.465, -1.09, 0.19, 0.17, 0.245)
+      shape(box, teal, side * 0.51, 1.39, 0.536, 0.231, 0.129, 0.13)
+    }
+    shape(box, dark, 0, 1.12, -0.94, 1.14, 0.083, 0.062)
+    shape(box, gold, 0, 0.628, -1.08, 0.379, 0.186, 0.066)
+  }
+  if (mode === 'Hovercraft') {
+    for (let j = 0; j < 3; j++)
+      shape(ball, j === 1 ? '#51636a' : '#293748', 0, 0.28 + j * 0.129, 0, 2.83, 0.61, 3.97)
+    shape(ball, cream, 0, 0.66, 0.03, 2.64, 0.44, 3.73)
+    shape(ball, 'paint', 0, 0.79, 0.04, 2.57, 0.42, 3.62)
+    shape(ball, dark, 0, 0.962, 0.25, 1.7, 0.26, 2.13)
+    shape(box, teal, 0, 1.17, 1.03, 1.27, 0.5, 0.13).rotation.x = -0.38
+    shape(box, cream, 0, 1.44, 0.91, 1.32, 0.073, 0.111)
+    for (const s of [-1, 1]) {
+      shape(ball, gold, s * 1.095, 0.864, 0.08, 0.21, 0.16, 1.644)
+      shape(box, cream, s * 0.852, 1.11, -1.008, 0.102, 0.862, 0.161).rotation.z = s * 0.315
+      shape(ball, '#ff7660', s * 0.806, 0.731, -1.395, 0.286, 0.185, 0.183)
+    }
+    shape(new T.TorusGeometry(0.694, 0.115, 10, 48), dark, 0, 1.53, -1.188, 1, 1, 1.6)
+    shape(new T.TorusGeometry(0.693, 0.041, 8, 48), gold, 0, 1.53, -1.359, 1, 1, 1)
+    propeller.position.set(0, 1.53, -1.19)
+    group.add(propeller)
+    for (let j = 0; j < 3; j++) {
+      const blade = shape(box, cream, 0, 0, 0, 1.184, 0.121, 0.06)
+      blade.rotation.z = (j * Math.PI) / 3
+      propeller.add(blade)
+    }
+    shape(ball, 'paint', 0, 1.53, -1.263, 0.364, 0.364, 0.405)
+  }
+  if (mode === 'Submarine') {
+    const brass = '#edac42',
+      deep = '#183851'
+    shape(ball, gold, 0, 0.67, 0, 2.12, 1.89, 4.08)
+    shape(ball, 'paint', 0, 0.35, 0, 2.095, 1.49, 3.96)
+    for (const s of [-1, 1]) {
+      shape(ball, brass, s * 0.95, 0.58, -0.19, 0.46, 0.61, 2.1)
+      shape(ball, teal, s * 1.1, 0.615, -0.16, 0.226, 0.393, 1.76)
+      shape(ball, cream, s * 0.986, 0.662, 0.685, 0.34, 0.341, 0.241)
+      shape(box, teal, s * 0.918, 0.64, -1.341, 1.237, 0.145, 0.71).rotation.y = s * 0.3
+      shape(ball, gold, s * 1.43, 0.642, -1.46, 0.238, 0.231, 0.706)
+      shape(box, teal, s * 0.632, 1.084, -1.221, 0.166, 1, 0.697).rotation.z = -s * 0.344
+      shape(ball, cream, s * 0.79, 1.53, -1.224, 0.247, 0.239, 0.697)
+      for (const z of [-0.921, -0.31, 0.31]) {
+        const x = (0.966 - z * z * 0.1) * s
+        shape(wheel, deep, x, 1.045, z, 0.135, 0.484, 0.484)
+        shape(wheel, cream, x + s * 0.07, 1.045, z, 0.077, 0.366, 0.366)
+        shape(wheel, teal, x + s * 0.12, 1.045, z, 0.05, 0.29, 0.29)
+      }
+    }
+    shape(ball, deep, 0, 1.339, 0.127, 1.871, 0.5, 2.131)
+    const canopy = shape(ball, teal, 0, 1.578, 0.147, 1.78, 1.97, 1.948)
+    canopy.material = new T.MeshPhongMaterial({
+      color: 0x82e6ef,
+      shininess: 56,
+      transparent: true,
+      opacity: 0.218,
+      depthWrite: false,
+    })
+    shape(new T.TorusGeometry(0.869, 0.054, 8, 48), brass, 0, 1.521, 0.16, 1, 1.08, 1).rotation.x =
+      Math.PI / 2
+    shape(box, brass, -0.61, 1.66, -0.82, 0.149, 1.44, 0.149)
+    shape(box, gold, -0.61, 2.342, -0.652, 0.211, 0.208, 0.53)
+    shape(ball, cream, -0.61, 2.35, -0.368, 0.162, 0.164, 0.085)
+    shape(new T.TorusGeometry(0.498, 0.087, 9, 40), deep, 0, 0.612, -1.913, 1, 1, 1.6)
+    propeller.position.set(0, 0.61, -1.94)
+    group.add(propeller)
+    for (let j = 0; j < 3; j++) {
+      const blade = shape(ball, brass, 0, 0, 0, 0.132, 0.816, 0.1)
+      blade.rotation.z = (j * Math.PI) / 3
+      propeller.add(blade)
+    }
+    shape(ball, cream, 0, 0.61, -1.98, 0.253, 0.253, 0.246)
+  }
   if (mode === 'Boat') {
     shape(ball, teal, 0, 0.24, 0, 2.16, 1.34, 3.6)
     shape(ball, cream, 0, 0.51, 0, 2.12, 1, 3.52)
@@ -268,6 +379,12 @@ function tangent(segment: Street) {
 export class Rides {
   mode: Mode = 'Walk'
   painting = true
+  readonly transfer: Transfer
+  depth = 0
+  private targetDepth = 0
+  get submerged() {
+    return this.mode === 'Submarine' && this.depth > 1.8
+  }
   private vehicles = new Map<Mode, ReturnType<typeof model>>()
   private track?: Street
   private direction = 1
@@ -351,8 +468,9 @@ export class Rides {
     private rider: T.Group,
     private paint: Paint,
     scene: T.Scene,
-    private launch: () => void,
+    private launch: (watercraft: 'Jet Ski' | 'Submarine') => void,
   ) {
+    this.transfer = new Transfer(player, rider)
     this.wake = new Wake(scene)
     player.add(this.panel.group)
     get('pilot').onclick = () => {
@@ -375,13 +493,20 @@ export class Rides {
       const button = document.createElement('button')
       button.title = name
       button.setAttribute('aria-label', name)
-      button.append(createElement(modes[name]))
+      const caption = document.createElement('span')
+      caption.textContent = name
+      button.append(createElement(modes[name]), caption)
       button.onclick = () => this.choose(name)
       this.buttons.set(name, button)
       get('modes').append(button)
     }
     get('toggleRide').onclick = () => get('transport').classList.toggle('expanded')
     get('cruise').onclick = () => {
+      if (this.mode === 'Submarine') {
+        this.targetDepth = this.targetDepth > 0 ? 0 : 12
+        this.refresh()
+        return
+      }
       if (this.mode !== 'Plane') return
       this.setHeight(this.cruising ? 12 : 155)
       tell(this.cruising ? 'Flying high · E to climb, Q to descend' : 'Coming down for a paint run')
@@ -397,6 +522,7 @@ export class Rides {
   bind(earth: Earth) {
     this.world = earth
     this.mode = 'Walk'
+    this.motion.stop()
     this.choose('Walk')
   }
   private refresh() {
@@ -405,15 +531,17 @@ export class Rides {
     get('tools').hidden = this.mode === 'Walk'
     get('lifeDock').hidden = this.mode !== 'Walk'
     if (this.mode !== 'Walk') get('doorAction').hidden = true
-    get('drift').hidden = this.mode !== 'Car' && this.mode !== 'Jet Ski'
+    get('drift').hidden = !['Car', 'Jet Ski', 'Quad bike', 'Hovercraft'].includes(this.mode)
     get('pilot').hidden = this.mode !== 'Plane'
     get('roll').hidden = this.mode !== 'Plane'
     get('toggleRide').replaceChildren(createElement(modes[this.mode]), this.mode)
     get('flow').hidden = this.mode === 'Walk' || !this.canSpray
-    get('cruise').hidden = this.mode !== 'Plane'
+    const sub = this.mode === 'Submarine'
+    get('cruise').hidden = this.mode !== 'Plane' && !sub
+    get('cruise').title = sub ? 'Surface or dive (C)' : 'Change flying height (C)'
     get('cruise').replaceChildren(
-      createElement(this.cruising ? ArrowDown : ArrowUp),
-      this.cruising ? 'Paint run' : 'Fly high',
+      createElement((sub ? this.targetDepth === 0 : this.cruising) ? ArrowDown : ArrowUp),
+      sub ? (this.targetDepth ? 'Surface' : 'Dive') : this.cruising ? 'Paint run' : 'Fly high',
     )
     const active = this.painting && settings.tool === 'trail' && this.canSpray
     get('flow').replaceChildren(createElement(Waves), effect[this.mode] + (active ? ' on' : ' off'))
@@ -422,7 +550,10 @@ export class Rides {
   choose(name: Mode) {
     if (!this.world) return
     const p = this.p
-    if (name === 'Jet Ski' && !this.world.inWater(new T.Vector2(p.x, p.z), true)) {
+    const from = this.mode
+    const carried = this.motion.speed
+    const skydive = from === 'Plane' && name !== 'Plane' ? this.altitude : 0
+    if ((name === 'Jet Ski' || name === 'Submarine') && !this.world.inWater(new T.Vector2(p.x, p.z), true)) {
       // From the starter village go straight to the harbour. Elsewhere
       // stay local and look for an open stretch of water near the player.
       const origin = new T.Vector2(p.x, p.z)
@@ -445,7 +576,7 @@ export class Rides {
       }
       if (!launch) {
         get('transport').classList.remove('expanded')
-        if (this.world.project(home).distanceTo(origin) < 1500) this.launch()
+        if (name === 'Submarine' || this.world.project(home).distanceTo(origin) < 1500) this.launch(name)
         else tell('Find open water or choose Harbour on the map')
         return
       }
@@ -463,8 +594,13 @@ export class Rides {
     }
     this.paint.stopTrail()
     if (this.pilot) this.setPilot(false)
+    this.transfer.reset()
+    this.depth = 0
+    this.targetDepth = name === 'Submarine' ? 12 : 0
     this.mode = name
+    document.body.dataset.ride = name
     this.motion = new Motion()
+    if (name !== 'Walk' || skydive) this.motion.carry(name === 'Walk' ? 'Plane' : name, carried)
     this.wake.clear()
     this.rollTime = 0
     this.aimHeight = 12
@@ -481,14 +617,36 @@ export class Rides {
     const walking = name === 'Walk'
     if (walking) tool('trail')
     this.rider.scale.setScalar(
-      walking ? 1 : name === 'Car' || name === 'Plane' || name === 'Boat' ? 0.72 : 0.84,
+      walking
+        ? 1
+        : name === 'Submarine'
+          ? 0.615
+          : name === 'Car' || name === 'Plane' || name === 'Boat'
+            ? 0.72
+            : 0.84,
     )
     this.rider.position.set(
       0,
-      { Walk: 0, Bike: 0.5, Scooter: 0.24, Car: 0.69, Train: 1.12, Boat: 0.64, Plane: 1.04, 'Jet Ski': 0.51 }[
-        name
-      ],
-      name === 'Train' ? -0.65 : name === 'Bike' || name === 'Jet Ski' ? -0.17 : 0,
+      {
+        'Quad bike': 0.706,
+        Hovercraft: 0.847,
+        Submarine: 0.873,
+        Walk: 0,
+        Bike: 0.5,
+        Scooter: 0.24,
+        Car: 0.69,
+        Train: 1.12,
+        Boat: 0.64,
+        Plane: 1.04,
+        'Jet Ski': 0.51,
+      }[name],
+      name === 'Hovercraft' || name === 'Submarine'
+        ? 0.17
+        : name === 'Train'
+          ? -0.65
+          : name === 'Bike' || name === 'Jet Ski'
+            ? -0.17
+            : 0,
     )
     p.y = (this.world.floor(p.x, p.z) ?? p.y) + this.altitude
     this.flightY = p.y
@@ -516,6 +674,9 @@ export class Rides {
         name !== 'Plane' &&
         name !== 'Boat' &&
         name !== 'Jet Ski' &&
+        name !== 'Submarine' &&
+        name !== 'Hovercraft' &&
+        (Math.abs(carried) < 2 || name === 'Train') &&
         (name === 'Train' ? path.distance < 90 : path.distance < (name === 'Car' ? 18 : 5))
       ) {
         const dir = tangent(path.road)
@@ -544,10 +705,23 @@ export class Rides {
               : 'Magic rails · Steer with A and D'
           : name === 'Plane'
             ? 'C to fly high · E to climb · Q to descend'
-            : name === 'Car' || name === 'Jet Ski'
-              ? 'Hold Drift through a turn · Release on gold for a boost'
-              : effect[name] + ' · Space turns paint on or off'
+            : name === 'Submarine'
+              ? 'Q to dive · E to rise · C to surface'
+              : name === 'Hovercraft'
+                ? 'Skim over land and water · Hold Drift to slide'
+                : name === 'Car' || name === 'Jet Ski' || name === 'Quad bike'
+                  ? 'Hold Drift through a turn · Release on gold for a boost'
+                  : effect[name] + ' · Space turns paint on or off'
       tell(message, 3000)
+    }
+    if (from !== name) {
+      if (skydive) this.player.rotation.y = this.heading + Math.PI
+      this.transfer.begin(skydive, this.vehicles.get(name)?.group)
+      if (this.transfer.dropping) {
+        p.y += skydive
+        this.altitude = skydive
+        tell('Skydive!', 1300)
+      }
     }
     this.refresh()
   }
@@ -644,10 +818,38 @@ export class Rides {
   update(dt: number, time: number) {
     const { mode, world, p, motion } = this
     const input = steering()
+    if (this.transfer.dropping) {
+      const t = this.transfer.progress
+      const lift = this.transfer.update(dt)
+      const glide = (Math.min(16, Math.abs(motion.speed)) + 2.4) * (1 - t)
+      if (mode !== 'Train') {
+        const next = new T.Vector2(
+          p.x - Math.sin(this.heading) * glide * dt,
+          p.z - Math.cos(this.heading) * glide * dt,
+        )
+        if (
+          !world.blocked(next) &&
+          world.ground(next.x, next.y) !== undefined &&
+          (!(mode === 'Jet Ski' || mode === 'Submarine') || world.inWater(next, true))
+        ) {
+          p.x = next.x
+          p.z = next.y
+        }
+      }
+      const floor = world.floor(p.x, p.z) ?? p.y - this.altitude
+      p.y = floor + lift
+      this.altitude = lift
+      if (!this.transfer.dropping && mode === 'Walk') motion.stop()
+      return
+    }
+    this.transfer.update(dt)
     const train = mode === 'Train',
       guided = train && this.track
     const plane = mode === 'Plane',
-      ski = mode === 'Jet Ski'
+      ski = mode === 'Jet Ski',
+      sub = mode === 'Submarine',
+      quad = mode === 'Quad bike',
+      hover = mode === 'Hovercraft'
     const previousSpeed = motion.speed
     const yaw = motion.step(mode, dt, -input.y, input.x, boosting(), drifting())
     if (!guided) this.heading += yaw
@@ -668,7 +870,7 @@ export class Rides {
       const steps = Math.ceil(Math.abs(distance) / 0.45)
       for (let i = 0; i < steps; i++) {
         const trial = next.clone().addScaledVector(step, distance / steps)
-        if (world.blocked(trial) || (ski && !world.inWater(trial, true))) break
+        if (world.blocked(trial) || ((ski || sub) && !world.inWater(trial, true))) break
         next.copy(trial)
       }
     }
@@ -711,11 +913,25 @@ export class Rides {
       p.y = this.flightY + Math.sin(time * 2) * 0.14 + 2.1 * Math.sin(progress * Math.PI)
       this.vehicles.get(mode)!.propeller.rotation.z += dt * (23 + this.velocity * 0.9)
     } else {
-      const water = ski || mode === 'Boat'
-      const lean = ski ? 0.54 : mode === 'Boat' ? 0.19 : mode === 'Car' ? -0.072 : train ? 0 : 0.31
+      const water = ski || mode === 'Boat' || hover
+      const lean = quad
+        ? 0.183
+        : hover
+          ? 0.247
+          : sub
+            ? 0.237
+            : ski
+              ? 0.54
+              : mode === 'Boat'
+                ? 0.19
+                : mode === 'Car'
+                  ? -0.072
+                  : train
+                    ? 0
+                    : 0.31
       this.bank = T.MathUtils.damp(this.bank, motion.turn * pace * lean, 8, dt)
       this.player.rotation.z = this.bank
-      if (mode === 'Car') {
+      if (mode === 'Car' || quad) {
         const dx = Math.sin(this.heading),
           dz = Math.cos(this.heading)
         const slope = (x: number, z: number) =>
@@ -734,14 +950,35 @@ export class Rides {
           // Counter-steer as the back steps out. Keep the tyres on the
           // road while the body leans on its suspension.
           hub.rotation.y = hub.position.z > 0 ? motion.slip * 0.73 - motion.turn * 0.41 : 0
-          hub.rotation.x += distance / 0.34
+          const radius = quad ? 0.37 : 0.34
+          hub.rotation.x += distance / radius
           hub.position.y =
-            0.34 - this.bank * hub.position.x + (this.player.rotation.x - pitch) * hub.position.z
+            radius - this.bank * hub.position.x + (this.player.rotation.x - pitch) * hub.position.z
         }
+      }
+      if (hover || sub) this.vehicles.get(mode)!.propeller.rotation.z += dt * (6 + this.velocity * 1.9)
+      if (sub) {
+        const axis = lift()
+        const was = this.targetDepth > 0
+        if (axis) this.targetDepth = T.MathUtils.clamp(this.targetDepth - axis * dt * 7, 0, 15)
+        if (was !== Boolean(this.targetDepth)) this.refresh()
+        const delta = this.targetDepth - this.depth
+        this.depth += T.MathUtils.clamp(delta, -dt * 5, dt * 5)
+        this.player.rotation.x = T.MathUtils.damp(
+          this.player.rotation.x,
+          T.MathUtils.clamp(delta * 0.105, -0.352, 0.352),
+          4,
+          dt,
+        )
+        p.y = (world.ground(p.x, p.z) ?? 0) - this.depth + Math.sin(time * 2) * 0.075
       }
       if (water) {
         this.player.rotation.x = -pace * 0.12 + Math.sin(time * 5) * 0.036
-        p.y = (ground ?? world.floor(p.x, p.z) ?? 0) + Math.sin(time * 4) * 0.052 + pace * 0.085
+        p.y =
+          (ground ?? world.floor(p.x, p.z) ?? 0) +
+          Math.sin(time * 4) * 0.052 +
+          pace * 0.085 +
+          (hover ? 0.175 : 0)
       }
     }
     this.player.rotation.y = this.heading + Math.PI
@@ -753,7 +990,7 @@ export class Rides {
     if (active && moving)
       this.paint.drive(mode, plane || guided ? this.heading : course, dt, !!input.y || motion.boost)
     else this.paint.stopTrail()
-    this.wake.update(this.player, mode, motion, this.rolling, dt)
+    if (!sub) this.wake.update(this.player, mode, motion, this.rolling, dt)
     get('boost').classList.toggle('engaged', motion.boost)
     get('drift').classList.toggle('engaged', motion.drift)
     get('drift').classList.toggle('ready', motion.charge >= 1)

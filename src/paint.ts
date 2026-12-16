@@ -264,7 +264,7 @@ export class Paint {
   }
   drive(mode: Mode, heading: number, dt: number, powered: boolean) {
     // Undo during coasting must not start a new stroke.
-    if (mode === 'Walk' || (!this.trail && !powered)) return
+    if (mode === 'Walk' || mode === 'Submarine' || (!this.trail && !powered)) return
     const pos = this.player.position
     const { color, size } = settings
     const ahead = new T.Vector3(-Math.sin(heading), 0, -Math.cos(heading))
@@ -285,17 +285,31 @@ export class Paint {
       return
     }
     const width =
-      mode === 'Train'
-        ? size + 3
-        : mode === 'Jet Ski'
-          ? size + 1.6
-          : mode === 'Boat'
-            ? size + 1
-            : mode === 'Car'
-              ? size * 0.65 + 1.4
-              : 2
+      mode === 'Hovercraft'
+        ? size + 2.4
+        : mode === 'Quad bike'
+          ? 2.48
+          : mode === 'Train'
+            ? size + 3
+            : mode === 'Jet Ski'
+              ? size + 1.6
+              : mode === 'Boat'
+                ? size + 1
+                : mode === 'Car'
+                  ? size * 0.65 + 1.4
+                  : 2
     const spacing =
-      width * { Train: 0.48, Car: 0.33, Boat: 0.47, 'Jet Ski': 0.4, Scooter: 0.79, Bike: 0.65 }[mode]
+      width *
+      {
+        'Quad bike': 0.92,
+        Hovercraft: 0.61,
+        Train: 0.48,
+        Car: 0.33,
+        Boat: 0.47,
+        'Jet Ski': 0.4,
+        Scooter: 0.79,
+        Bike: 0.65,
+      }[mode]
     if (this.trail && pos.distanceTo(this.lastPoint) < spacing) return
     this.lastPoint.copy(pos)
     const point = pos.clone().addScaledVector(ahead, -0.64)

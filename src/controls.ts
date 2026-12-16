@@ -258,8 +258,12 @@ export function controls(
     }
     if (e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
     if (e.repeat) return
-    if (/^Digit[1-8]$/.test(e.code))
-      (get('modes').children[Number(e.code.slice(-1)) - 1] as HTMLButtonElement)?.click()
+    if (/^Digit[0-9]$/.test(e.code) || e.code === 'KeyU')
+      (
+        get('modes').children[
+          e.code === 'KeyU' ? 10 : (Number(e.code.slice(-1)) || 10) - 1
+        ] as HTMLButtonElement
+      )?.click()
     if (e.code === 'KeyC' && !get('cruise').hidden) get('cruise').click()
     if (e.code === 'KeyV' && !get('pilot').hidden) get('pilot').click()
     if (e.code === 'KeyR' && !get('roll').hidden) get('roll').click()
