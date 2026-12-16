@@ -1,6 +1,24 @@
-# Create & Explore by Fox V3.3
+# Create & Explore by Fox V3.4
 
-Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Walk the stone lanes with your pet, then fly over the gardens and out across Waitematā Harbour.
+Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
+
+## Build on the streets around you
+
+While on foot, tap **Build**. The camera rises above the place where you're standing. Try the red cottage next to the fox in Devonport, then the long flat-roofed building across the road.
+
+![Buchanan Street in Devonport before building](docs/before-building.jpg)
+
+1. With **Extend** selected, tap a roof to add a floor. Drag a cottage sideways to pull out a wall. Its roof, windows and doors follow. On a larger building the extra floors follow the mapped footprint.
+2. Tap a swatch and then a cottage to recolour its roof. Tap the selected swatch again to go back to adding floors. Choose **Tower** and tap the cottage to add a corner turret.
+3. Drag **Extend** across open land for a new wing. A wing started beside a cottage picks up the neighbour's height and a similar roof colour. Matching rooms join under one roof. Add a **Path** up to the new wing for a door. Cross a **Wall** with the path to open a gate.
+4. Use **Height** to drag up and down. Mapped buildings can gain up to eight floors. **Erase** removes a new piece or restores a mapped building. **Surprise me** varies nearby buildings. **Reset area** restores the neighbourhood within 60 metres of the camera's focus. Both can be undone.
+5. Choose **Explore** to walk the changed streets with your pet or try a flyover. Use **Home** to furnish your cottage. Creative mode changes the outside of buildings and keeps neighbours' interiors read-only.
+
+![The same street after widening the cottage, raising the building opposite and adding turrets and a new wing](docs/creative.jpg)
+
+**Camera.** Choose **Orbit** to turn the view. Pinch to zoom and use two fingers to pan. With a mouse, right-drag to orbit, scroll to zoom and Shift-drag to pan. **Top view** helps place rooms behind a roof. **Find me** returns to your character.
+
+**Session edits.** Building is free. Changes stay in this tab during play, including when you travel away and come back. Reloading the page restores the original map. The last 60 edits per neighbourhood can be undone. Your permanent cottage, pets and wardrobe have their own saves.
 
 ![Peaches comes over to meet the player and Maple the Labrador puppy in Devonport](docs/meet-peaches.jpg)
 
@@ -131,10 +149,12 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 
+- `src/plot.ts` stores session changes by building ID and anchors new volumes to local geographic coordinates. `src/creative.ts` handles picking, camera gestures and edit history.
+- `src/earth.ts` reapplies additions as terrain streams, including adjustments to the original building extrusions and collisions. `src/landscape.ts` redraws cottages. `src/architecture.ts` builds connected roofs, turrets, garden walls, paths and plants with instanced meshes.
 - [Streets GL](https://github.com/StrandedKitty/streets-gl), [OSM Buildings](https://github.com/OSMBuildings/OSMBuildings) and [ThreeGeoPlay](https://github.com/lorenzoMezza/Three-geo-play) informed the comparison of complete map renderers. [three-map-terrain](https://github.com/whidrubeld/three-map-terrain) provides a compact MIT-licensed foundation with elevation sampling, vector tile decoding, Mercator conversion, draped roads, bridges and building extrusion in Three.js meshes. This lets the game raycast against the same geometry it displays.
 - `src/earth.ts` streams terrain tiles around a local origin, shares zoom-14 vector sources across layers and drops distant tiles. `src/landscape.ts` batches the procedural cottages, trees, flowers and street furniture into instanced meshes with distance-dependent detail.
 - `src/pigment.ts` layers brush marks at several scales. Scenery uses world coordinates and moving animals and vehicles carry the grain with them. A neighbourhood mask shades the ground under buildings, trees and flower beds.

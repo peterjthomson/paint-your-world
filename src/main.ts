@@ -55,6 +55,17 @@ const studio = new Studio(
   player.wear,
   () => earth.refreshHome(),
   () => !!earth && !loading,
+  () => ({ earth, player: position }),
+  () => {
+    // Undo can restore a building where the player has since walked.
+    const here = new T.Vector2(position.x, position.z)
+    if (earth.blocked(here)) {
+      const safe = earth.landing(here)
+      position.set(safe.x, earth.floor(safe.x, safe.y) ?? position.y, safe.y)
+    }
+    paint.bind(earth)
+    frameCamera(performance.now() / 1000, 0, true)
+  },
 )
 const houseCam = camera.clone()
 function doorstep(h: House, distance = 0) {
@@ -196,6 +207,14 @@ let cameraTilt = 0,
   cameraYaw = 0,
   cameraDistance = 0,
   cameraHeight = 0
+function shadows(extent: number) {
+  const shadow = sun.shadow.camera
+  if (Math.abs(shadow.right - extent) > 1) {
+    Object.assign(shadow, { left: -extent, right: extent, top: extent, bottom: -extent, far: extent * 4 })
+    shadow.updateProjectionMatrix()
+    sun.shadow.normalBias = extent * 0.00085
+  }
+}
 function frameCamera(time: number, dt: number, snapCamera = false) {
   const plane = rides.mode === 'Plane'
   const { pace, boost } = rides.motion
@@ -262,12 +281,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   earth.horizon.setVisibility(position, 2.6 / mist.density)
   // Keep the shadow map centred on the streets below during a climb.
   const extent = plane ? Math.min(245, 45 + rides.altitude * 1.45) : 32
-  const shadow = sun.shadow.camera
-  if (Math.abs(shadow.right - extent) > 1) {
-    Object.assign(shadow, { left: -extent, right: extent, top: extent, bottom: -extent, far: extent * 4 })
-    shadow.updateProjectionMatrix()
-    sun.shadow.normalBias = extent * 0.00085
-  }
+  shadows(extent)
   sun.target.position.copy(position)
   sun.target.position.y -= rides.altitude
   glow.emissiveIntensity = daylight(position, time, extent)
@@ -296,6 +310,17 @@ function frame(now: number) {
   if (!earth || document.querySelector('dialog[open]')) return
   if (loading || (studio.screen !== 'street' && studio.screen !== 'room')) wildlife.pause()
   else wildlife.resume()
+  if (studio.screen === 'build') {
+    const editor = studio.builder!
+    const lens = editor.frame(delta)
+    mist.density = 0.00072
+    shadows(72)
+    sun.target.position.copy(editor.target)
+    glow.emissiveIntensity = daylight(editor.target, time, 72)
+    if (earth.clearSight?.(lens.position, editor.target, earth.hiddenTrees)) paint.syncTrees()
+    renderer.render(scene, lens)
+    return
+  }
   if (studio.screen === 'home') {
     const h = cottage()
     if (!h) {

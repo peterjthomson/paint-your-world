@@ -36,6 +36,7 @@ import { get, tell, steering } from './controls'
 import { chime } from './paint'
 import type { House as Cottage } from './earth'
 import './studio.css'
+import { Creative } from './creative'
 
 const drawer = get('drawer'),
   actions = get('roomActions'),
@@ -104,10 +105,11 @@ function available() {
     : { width: b.left, height: innerHeight }
 }
 
-type Screen = 'street' | 'home' | 'room' | 'visitor' | 'me' | 'shop' | 'decorate'
+type Screen = 'build' | 'street' | 'home' | 'room' | 'visitor' | 'me' | 'shop' | 'decorate'
 export class Studio {
   screen: Screen = 'street'
   private room?: Room
+  builder?: Creative
   private visitor?: string
   private selection?: Item
   private preview?: Placeable
@@ -137,7 +139,16 @@ export class Studio {
     private change: () => void,
     private refresh: () => void,
     ready: () => boolean,
+    world: () => { earth: import('./earth').Earth; player: T.Vector3 },
+    private finishBuilding: () => void,
   ) {
+    get('build').onclick = () => {
+      if (!ready() || this.screen !== 'street') return
+      this.builder ??= new Creative(() => this.escape())
+      this.open('build')
+      const { earth, player } = world()
+      this.builder.open(earth, player)
+    }
     get('me').onclick = () => {
       if (ready()) this.dress()
     }
@@ -173,10 +184,10 @@ export class Studio {
       delete document.body.dataset.studio
     } else document.body.dataset.studio = screen
     get('studio').hidden = street
-    drawer.hidden = street || free
+    drawer.hidden = street || free || screen === 'build'
     title.hidden = actions.hidden = !free
     for (const el of [drawer, title, actions]) el.replaceChildren()
-    if (!street && screen !== 'home') {
+    if (!street && screen !== 'home' && screen !== 'build') {
       this.room ??= new Room()
       this.room.show(
         screen === 'visitor' ? this.visitor : undefined,
@@ -625,6 +636,10 @@ export class Studio {
     else this.enter()
   }
   escape() {
+    if (this.screen === 'build') {
+      this.builder!.leave()
+      this.finishBuilding()
+    }
     if (this.screen === 'me' && this.original) {
       life.look = this.original
       this.room!.actor.wear()

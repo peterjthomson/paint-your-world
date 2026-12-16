@@ -31,6 +31,7 @@ import {
   Heart,
   PawPrint,
   ShoppingBag,
+  Castle,
 } from 'lucide'
 
 export const get = <E extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as E
@@ -66,6 +67,7 @@ export const icons = {
   heart: Heart,
   me: PawPrint,
   shop: ShoppingBag,
+  build: Castle,
 }
 for (const element of document.querySelectorAll<HTMLElement>('[data-icon]')) {
   element.replaceWith(createElement(icons[element.dataset.icon as keyof typeof icons]))
@@ -233,7 +235,8 @@ export function controls(
     if (document.querySelector('dialog[open]')) return
     if (document.body.dataset.studio) {
       if (e.code === 'Escape' && !e.repeat) escape()
-      if (document.body.dataset.studio === 'room') keys.add(e.code)
+      if (document.body.dataset.studio === 'room' || document.body.dataset.studio === 'build')
+        keys.add(e.code)
       return
     }
     if (e.code === 'KeyE' && !get('doorAction').hidden) {

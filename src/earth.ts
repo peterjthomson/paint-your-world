@@ -22,7 +22,9 @@ import { Neighbours } from './neighbours'
 import { Horizon } from './horizon'
 import { life, keep } from './life'
 import { flagstones } from './garden'
-import { landscape } from './landscape'
+import { Batch, landscape } from './landscape'
+import { model } from './architecture'
+import { District, Grid, cell, districts, point, remodel, solid, storey, type Plot } from './plot'
 
 export type Point = { lat: number; lon: number }
 export type Place = Point & { name: string; area: string }
@@ -151,6 +153,9 @@ export interface House {
   depth: number
   height: number
   small: boolean
+  turret?: number
+  extra?: number
+  style?: number
   shop?: 'cafe' | 'market' | 'books'
 }
 export function nearest(p: T.Vector2, roads: Street[]) {
@@ -174,6 +179,14 @@ export function nearest(p: T.Vector2, roads: Street[]) {
   return { distance, point, road }
 }
 
+const buildingId = (f: BuildingFeature) => f.id?.toString() || f.geometry.coordinates[0][0].toString()
+function levels(id: string) {
+  for (const d of districts) {
+    const change = d.design.changes.get(id)
+    if (change) return change.floors
+  }
+  return 0
+}
 function describe(f: BuildingFeature, points: T.Vector2[], roads: Street[]): House {
   const bounds = new T.Box2().setFromPoints(points)
   const center = bounds.getCenter(new T.Vector2())
@@ -200,7 +213,7 @@ function describe(f: BuildingFeature, points: T.Vector2[], roads: Street[]): Hou
   const oriented = new T.Box2().setFromPoints(points.map((p) => p.clone().rotateAround(center, angle)))
   const { x: w, y: d } = oriented.getSize(new T.Vector2())
   return {
-    id: f.id?.toString() || f.geometry.coordinates[0][0].toString(),
+    id: buildingId(f),
     center,
     bounds,
     points,
@@ -236,6 +249,111 @@ export class Earth {
   hiddenTrees = new Set<string>()
   clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
+  private additions = new T.Group()
+  private originals: House[] = []
+  private grids: Grid[] = []
+  private buildings: Buildings
+  gridAt(p: T.Vector2) {
+    const near = this.grids.slice().sort((a, b) => p.distanceTo(a.origin) - p.distanceTo(b.origin))[0]
+    if (near && near.origin.distanceTo(p) < 240) return near
+    const house = this.houses
+      .filter((h) => h.small)
+      .sort((a, b) => p.distanceTo(a.center) - p.distanceTo(b.center))[0]
+    const district = new District(this.location(p.x, p.y), house?.angle ?? 0)
+    districts.push(district)
+    const grid = new Grid(district, p.clone())
+    this.grids.push(grid)
+    return grid
+  }
+  // Pick the actual roof or wall first, so a tall building never edits the
+  // street behind it. Ignore tree canopies, parked cars and garden props.
+  pickStructure(ray: T.Raycaster) {
+    const parts = this.decor.children.filter((o) =>
+      ['boards', 'tile', 'gable', 'spire', 'round'].includes(o.name),
+    )
+    const additions = this.additions.children.filter((o) =>
+      ['boards', 'tile', 'gable', 'spire', 'round', 'box', 'leaf', 'flower', 'rounded'].includes(o.name),
+    )
+    const hit = ray.intersectObjects([...parts, ...additions], false)[0]
+    const big = this.buildings.pick(ray)
+    if (big && (!hit || big.point.distanceTo(ray.ray.origin) < hit.distance)) {
+      const house = this.houses.find((h) => h.id === buildingId(big.feature))
+      if (house) return { house, point: big.point }
+    }
+    if (hit) {
+      const id: string = hit.object.userData.owners[hit.instanceId!]
+      return { house: this.houses.find((h) => h.id === id), point: hit.point, id }
+    }
+  }
+  private clearAdditions() {
+    for (const mesh of this.additions.children) if (mesh instanceof T.InstancedMesh) mesh.dispose()
+    this.additions.clear()
+  }
+  private drawAdditions(at: T.Vector2) {
+    this.clearAdditions()
+    for (const grid of this.grids) {
+      const { district, origin } = grid
+      const nearby: Plot = new Map()
+      for (const [key, c] of district.design.plot)
+        if (grid.world(point(key)).distanceTo(at) < 145) nearby.set(key, c)
+      if (!nearby.size) continue
+      const meshes = model(
+        new Batch(),
+        nearby,
+        (x, z) => {
+          const p = grid.world({ x, z })
+          return this.ground(p.x, p.y) ?? 0
+        },
+        'build/' + district.anchor.lat + ',' + district.anchor.lon + '/',
+      )
+      for (const m of meshes) {
+        m.rotation.y = district.angle
+        m.position.set(origin.x, 0, origin.y)
+        this.additions.add(m)
+      }
+    }
+    this.additions.updateMatrixWorld(true)
+  }
+  private revised() {
+    return this.originals.map((h) => {
+      for (const g of this.grids) {
+        const change = g.district.design.changes.get(h.id)
+        if (change) return remodel(h, change)
+      }
+      return h
+    })
+  }
+  rebuild() {
+    const next = this.revised()
+    let cottages = false,
+      tall = false
+    next.forEach((h, i) => {
+      const before = this.houses[i]
+      if (
+        before.height === h.height &&
+        before.width === h.width &&
+        before.depth === h.depth &&
+        before.turret === h.turret &&
+        before.style === h.style &&
+        h.center.equals(before.center)
+      )
+        return
+      if (h.small) cottages = true
+      else tall = true
+    })
+    this.houses = next
+    if (tall) this.buildings.invalidate()
+    this.drawAdditions(this.anchor)
+    if (cottages) this.decorate(this.anchor)
+  }
+  private decorate(at: T.Vector2) {
+    this.clearDecor()
+    const { meshes, lights, clearSight } = landscape(this, at)
+    this.clearSight = clearSight
+    this.decor.add(lights, ...meshes)
+    this.refreshHome()
+    this.group.updateMatrixWorld(true)
+  }
   refreshHome() {
     this.decor.traverse((o) => {
       if (!(o instanceof T.InstancedMesh)) return
@@ -329,7 +447,7 @@ export class Earth {
       },
     })
     this.map.terrain.rotation.x = -Math.PI / 2
-    this.group.add(this.map.terrain, this.decor)
+    this.group.add(this.map.terrain, this.decor, this.additions)
     const tile = ({ x, y }: TileRequest) => getTile(x, y)
     this.roads = this.map.addLayer(
       new Roads({
@@ -358,18 +476,23 @@ export class Earth {
         material: (part) => (part === 'water' ? ocean : undefined),
       }),
     )
-    this.map.addLayer(
+    this.buildings = this.map.addLayer(
       new Buildings({
         source: { maxZoom: 14, load: async (req) => (await tile(req)).buildings },
         material: (part) => (part === 'walls' ? wall : part === 'edges' ? undefined : roof),
         clip: false,
         build: (ctx, draw) =>
           draw(
-            ctx.allFeatures.filter((f) => {
-              if (f.geometry.type !== 'Polygon') return true
-              const points = f.geometry.coordinates[0].map(([lon, lat]) => this.project({ lon, lat }))
-              return !describe(f, points, []).small
-            }),
+            ctx.allFeatures
+              .filter((f) => {
+                if (f.geometry.type !== 'Polygon') return true
+                const points = f.geometry.coordinates[0].map(([lon, lat]) => this.project({ lon, lat }))
+                return !describe(f, points, []).small
+              })
+              .map((f) => {
+                const extra = levels(buildingId(f))
+                return extra ? { ...f, height: (f.height ?? 6) + extra * storey } : f
+              }),
           ),
       }),
     )
@@ -402,9 +525,19 @@ export class Earth {
     )
   }
   obstacle(p: T.Vector2) {
+    for (const g of this.grids) {
+      if (!g.district.design.plot.size) continue
+      const { x, z } = g.local(p),
+        c = cell(g.district.design.plot, x, z)
+      if (c && solid(c)) return { height: c.height * storey + (c.kind === 'Tower' ? 4 : 1) }
+    }
+    const h = this.mapped(p)
+    return h?.turret !== undefined ? { height: h.height + 10 } : h
+  }
+  mapped(p: T.Vector2) {
     return this.houses.find((h) => {
       if (!h.small) return h.bounds.containsPoint(p) && contains(h.points, p)
-      if (h.center.distanceToSquared(p) > 196) return false
+      if (h.center.distanceToSquared(p) > (h.width * h.width + h.depth * h.depth) * 0.33 + 4) return false
       const dx = p.x - h.center.x,
         dz = p.y - h.center.y
       const c = Math.cos(h.angle),
@@ -491,7 +624,11 @@ export class Earth {
     this.water = water.filter((poly) => new T.Box2().setFromPoints(poly.outline).distanceToPoint(at) < 200)
     this.tracks = tracks
     this.streets = roads
-    this.houses = houses
+    this.originals = houses
+    this.grids = districts
+      .map((d) => new Grid(d, this.project(d.anchor)))
+      .filter((g) => g.origin.distanceTo(at) < 520)
+    this.houses = this.revised()
     const village = this.project(home)
     if (!life.homeId && at.distanceTo(village) < 35) {
       const available = houses.filter((h) => h.small && !h.shop && h.width > 6 && h.depth > 5)
@@ -539,13 +676,9 @@ export class Earth {
         o.castShadow = o.name.startsWith('buildings')
       }
     })
-    this.clearDecor()
-    const { meshes, lights, clearSight } = landscape(this, at)
-    this.clearSight = clearSight
-    this.decor.add(lights, ...meshes)
-    this.refreshHome()
-    this.group.updateMatrixWorld(true)
     this.anchor.copy(at)
+    this.drawAdditions(at)
+    this.decorate(at)
     this.horizon.update(this, at)
     this.neighbours.routes(this, at)
   }
@@ -581,6 +714,7 @@ export class Earth {
     this.horizon.dispose()
     this.neighbours.dispose()
     this.group.removeFromParent()
+    this.clearAdditions()
     this.clearDecor()
     this.map.clean()
     for (const layer of this.map.layers.slice()) this.map.removeLayer(layer)

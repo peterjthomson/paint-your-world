@@ -1,6 +1,8 @@
 import { painted } from './pigment'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { finishes as colours, storey } from './plot'
+import { turret } from './architecture'
 import { life } from './life'
 import { blossom, fireflies, foliage, spray } from './garden'
 import { dice, texture } from './art'
@@ -18,7 +20,38 @@ triangle.moveTo(-0.5, -0.5)
 triangle.lineTo(0.5, -0.5)
 triangle.lineTo(0, 0.5)
 triangle.closePath()
+const arch = new T.Shape()
+arch.moveTo(-0.5, -0.5)
+arch.lineTo(0.5, -0.5)
+arch.lineTo(0.5, 0.14)
+arch.bezierCurveTo(0.5, 0.62, -0.5, 0.62, -0.5, 0.14)
+arch.closePath()
 const geo = {
+  round: new T.CylinderGeometry(0.5, 0.5, 1, 24),
+  spire: new T.LatheGeometry(
+    [
+      [0.001, 0.51],
+      [0.12, 0.12],
+      [0.28, -0.21],
+      [0.429, -0.42],
+      [0.5, -0.484],
+      [0.5, -0.5],
+      [0, -0.5],
+    ]
+      .reverse()
+      .map(([x, y]) => new T.Vector2(x, y)),
+    24,
+  ),
+  litWindow: new T.ExtrudeGeometry(arch, { depth: 1, bevelEnabled: false, curveSegments: 9 }).translate(
+    0,
+    0,
+    -0.5,
+  ),
+  arch: new T.ExtrudeGeometry(arch, { depth: 1, bevelEnabled: false, curveSegments: 9 }).translate(
+    0,
+    0,
+    -0.5,
+  ),
   box: new T.BoxGeometry(),
   rounded: new RoundedBoxGeometry(1, 1, 1, 2, 0.21),
   stone: new RoundedBoxGeometry(1, 1, 1, 1, 0.108),
@@ -88,6 +121,7 @@ export const glow = new T.MeshLambertMaterial({
 })
 const finishes: Partial<Record<keyof typeof geo, T.Material>> = {
   glass: glow,
+  litWindow: new T.MeshLambertMaterial({ emissive: 0xff9c34, emissiveIntensity: 0.16 }),
   trunk: new T.MeshLambertMaterial({
     map: texture(128, (c) => {
       c.fillStyle = '#edd6c9'
@@ -196,7 +230,7 @@ type Canopy = {
 }
 const stowed = new T.Matrix4().makeTranslation(0, -10000, 0)
 
-class Batch {
+export class Batch {
   trees = new Map<string, Canopy>()
   // Move a whole tree out of view if the camera is inside its crown, or
   // if the crown is between the camera and the player. Keep its original
@@ -275,6 +309,28 @@ class Batch {
   }
 }
 
+// A wing drawn in a narrow gap borrows the neighbouring eaves and
+// nearest compatible roof finish. Use the same seed as the cottage.
+export function wingStyle(house: House) {
+  const rand = dice(hash(house.id))
+  const colour = new T.Color(house.id === life.homeId ? life.colours.Roof : choose(roofs, rand()))
+  if (house.id === life.homeId) rand()
+  rand() // wall colour
+  let match = 0,
+    distance = Infinity
+  colours.forEach((s, i) => {
+    const c = new T.Color(s.roof)
+    const d = (colour.r - c.r) ** 2 + (colour.g - c.g) ** 2 + (colour.b - c.b) ** 2
+    if (d < distance) {
+      distance = d
+      match = i
+    }
+  })
+  const extra = house.extra ?? 0
+  const two = house.width >= 5 && house.depth >= 5 && (house.height - extra * storey > 6 || rand() > 0.72)
+  return { style: house.style ?? match, height: Math.min(8, (two ? 2 : 1) + extra) }
+}
+
 function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   const rand = dice(hash(house.id))
   const { angle, width: w, depth: d, center: p } = house
@@ -282,17 +338,50 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   const mine = house.id === life.homeId
   const defaultRoof = choose(roofs, rand()),
     defaultWall = choose(walls, rand())
-  const roof = mine ? 'Roof' : defaultRoof,
+  const roof = house.style !== undefined ? colours[house.style].roof : mine ? 'Roof' : defaultRoof,
     wall = mine ? 'Walls' : defaultWall
   const front = d / 2
   const px = p.x + Math.sin(angle) * front,
     pz = p.y + Math.cos(angle) * front
   const base = world.ground(px, pz) ?? 0
-  const two = !small && (house.height > 6 || rand() > 0.72)
-  const h = small ? 2.55 : two ? 6.4 : 3.65
+  const extra = house.extra ?? 0
+  const two = !small && (house.height - extra * storey > 6 || rand() > 0.72)
+  const h = (small ? 2.55 : two ? 6.4 : 3.65) + extra * storey
   const rise = Math.min(3.25, w * (0.22 + 0.1 * rand()))
   const pitch = Math.atan2(rise, w / 2)
   const slope = Math.hypot(w / 2, rise) + 0.57
+  if (house.turret !== undefined) {
+    const floors = (two ? 2 : 1) + extra + 2
+    const x = Math.max(0, w / 2 - 0.79),
+      z = Math.max(0, front - 0.81)
+    batch.start(
+      house.id,
+      p.x + x * Math.cos(angle) + z * Math.sin(angle),
+      base,
+      p.y + z * Math.cos(angle) - x * Math.sin(angle),
+      angle,
+    )
+    turret(batch, floors, house.turret, hash(house.id))
+    for (let j = 0; j < floors; j++) {
+      for (const side of [0, 1]) {
+        const yaw = (side * Math.PI) / 2
+        batch.add('arch', cream, side * 1.75, j * storey + 1.62, (1 - side) * 1.75, 0.98, 1.55, 0.15, 0, yaw)
+        batch.add(
+          'glass',
+          '#477889',
+          side * 1.833,
+          j * storey + 1.62,
+          (1 - side) * 1.833,
+          0.75,
+          1.32,
+          0.086,
+          0,
+          yaw,
+        )
+        batch.add('box', cream, side * 1.89, j * storey + 1.62, (1 - side) * 1.89, 0.07, 1.32, 0.062, 0, yaw)
+      }
+    }
+  }
   batch.start(house.id, p.x, base, p.y, angle)
   const add = batch.add.bind(batch)
   add('boards', wall, 0, (h - 2) / 2, 0, w, h + 2, d)
@@ -405,8 +494,18 @@ function cottage(batch: Batch, world: Earth, house: House, distance: number) {
   }
   for (const s of [-1, 1]) {
     add('box', cream, s * (w / 2 - 0.1), h / 2, front, 0.22, h, 0.16)
-    for (let floor = 0; floor < (two ? 2 : 1); floor++) {
-      if (w > 6 && (!house.shop || floor)) windowAt(s * w * 0.285, 1.94 + floor * 2.9, front, 0)
+    for (let floor = 0; floor < (two ? 2 : 1) + extra; floor++) {
+      if (w > 6 && (!house.shop || floor)) {
+        const count = Math.max(1, Math.floor((w - 2.7) / 6.6))
+        for (let j = 0; j < count; j++)
+          windowAt(
+            s * (count === 1 ? w * 0.285 : 1.37 + ((j + 0.5) * (w / 2 - 1.37)) / count),
+            1.94 + floor * storey,
+            front,
+            0,
+          )
+      }
+      if (extra && floor && s === 1 && w > 2.8) windowAt(0, 1.94 + floor * storey, front, 0)
       if (w > 6 && distance < 65) windowAt(s * w * 0.285, 1.94 + floor * 2.9, -front, Math.PI)
       if (distance < 48)
         for (let j = -d / 2 + 2; j < d / 2 - 1; j += 4)

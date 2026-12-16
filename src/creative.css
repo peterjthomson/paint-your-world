@@ -1,0 +1,446 @@
+#lifeDock #build svg {
+  fill: #a7c8fc;
+  color: #435486;
+}
+#creative {
+  --pad: max(19px, env(safe-area-inset-top));
+  --floor: max(24px, env(safe-area-inset-bottom));
+  --ink: #3c4b4b;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-weight: 900;
+  color: var(--ink);
+}
+#creative .panel {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  pointer-events: auto;
+  background: #fff9eafa;
+  border: 3px solid #fffef8;
+  box-shadow:
+    0 3px 0 #d8c2a1,
+    0 6px 18px #27353945;
+}
+#creative button {
+  font-weight: 950;
+  gap: 7px;
+  white-space: nowrap;
+}
+#creative button svg {
+  width: 21px;
+  height: 21px;
+}
+#creative button:hover:enabled {
+  background-color: #f4e7cf;
+}
+#creative .buildTitle,
+#creative .buildHistory,
+#creative .buildActions,
+#creative .buildWalk {
+  height: 54px;
+  top: var(--pad);
+  padding: 4px;
+}
+.buildTitle {
+  left: var(--pad);
+  gap: 10px;
+}
+.buildTitle strong {
+  padding-right: 16px;
+  font-size: 18px;
+  font-weight: 1000;
+}
+#creative .buildTitle button {
+  background: #e9ddc6;
+}
+#creative :is(.buildTitle, .buildHistory, .buildCamera) button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+#creative .buildActions {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#creative .buildActions button {
+  padding: 0 14px;
+  height: 40px;
+  font-size: 15px;
+}
+.buildActions button:first-child svg {
+  color: #b06031;
+  fill: #ffd598;
+}
+.buildActions button + button::before,
+.buildHistory button + button::before {
+  content: '';
+  height: 22px;
+  width: 1px;
+  background: #ddceba;
+  position: absolute;
+  left: 0;
+}
+.buildActions button,
+.buildHistory button {
+  position: relative;
+}
+#creative .buildWalk {
+  right: var(--pad);
+  padding: 0 19px;
+  min-width: 128px;
+  background: #13786d;
+  color: white;
+  box-shadow:
+    0 3px #16574e,
+    0 6px 18px #27353945;
+}
+#creative .buildWalk:hover:enabled {
+  background: #0b6c63;
+}
+.buildHistory {
+  right: calc(var(--pad) + 142px);
+}
+#creative .buildCamera {
+  flex-direction: column;
+  right: var(--pad);
+  padding: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  gap: 4px;
+}
+#creative .buildCamera button:nth-child(3) {
+  background: #ecdfc8;
+}
+#creative .buildShelf {
+  gap: 4px;
+  padding: 7px 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--floor);
+  border-radius: 29px;
+}
+#creative .buildShelf button {
+  flex-direction: column;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: -0.25px;
+  width: clamp(66px, 5.88vw, 87px);
+  height: 77px;
+  position: relative;
+}
+#creative .buildShelf button svg {
+  width: 47px;
+  height: 47px;
+  filter: drop-shadow(0 2px 0 #5e361926);
+}
+#creative .buildShelf button[aria-pressed='true'] {
+  color: #155954;
+  background: #caeee1;
+  box-shadow: inset 0 0 0 2.5px #1d8a7d;
+}
+#creative .buildShelf button[aria-pressed='true'] svg {
+  transform: translateY(-4px) scale(1.09);
+}
+#creative .buildShelf button:nth-child(7) {
+  margin-left: 13px;
+}
+#creative .buildShelf button:nth-child(7)::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  height: 54px;
+  border-left: 2px solid #eadfcd;
+}
+#creative .buildHint {
+  pointer-events: none;
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--floor) + 110px);
+  padding: 7px 14px;
+  font-size: 14px;
+  line-height: 17px;
+  background: #264444d9;
+  color: #fff9e4;
+  border: 1px solid #fff6;
+  box-shadow: 0 2px 5px #0002;
+}
+#creative .buildColours {
+  bottom: var(--floor);
+  left: var(--pad);
+  padding: 8px;
+  gap: 6px;
+}
+#creative .buildColours button {
+  width: 31px;
+  height: 31px;
+  color: white;
+  box-shadow: inset 0 -2px #0002;
+  border-radius: 50%;
+}
+#creative .buildColours button[aria-pressed='true'] {
+  outline: 2px solid #274e54;
+  outline-offset: 1px;
+}
+#creative .buildColours button[aria-pressed='false'] svg {
+  display: none;
+}
+@media (max-width: 1180px) and (min-width: 701px) {
+  #creative .buildColours {
+    flex-direction: column;
+    bottom: 50%;
+    transform: translateY(50%);
+  }
+}
+@media (max-width: 930px) {
+  #creative {
+    --pad: 12px;
+    --floor: max(16px, env(safe-area-inset-bottom));
+  }
+  #creative .buildTitle strong {
+    font-size: 15px;
+    padding-right: 9px;
+  }
+  #creative .buildActions button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #creative .buildWalk {
+    min-width: 99px;
+    padding: 0 11px;
+    font-size: 14px;
+  }
+  #creative .buildHistory {
+    right: calc(var(--pad) + 107px);
+  }
+  #creative .buildShelf button {
+    font-size: 12px;
+    height: 65px;
+    width: 63px;
+  }
+  #creative .buildShelf button svg {
+    width: 40px;
+    height: 40px;
+  }
+  #creative .buildHint {
+    bottom: calc(var(--floor) + 94px);
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  #creative .buildTitle,
+  #creative .buildActions,
+  #creative .buildHistory,
+  #creative .buildWalk {
+    height: 46px;
+  }
+  #creative .buildTitle {
+    gap: 5px;
+  }
+  #creative .buildTitle strong {
+    font-size: 14px;
+  }
+  #creative .buildActions {
+    top: calc(var(--pad) + 56px);
+    left: var(--pad);
+    transform: none;
+  }
+  #creative .buildHistory {
+    top: calc(var(--pad) + 56px);
+    right: var(--pad);
+  }
+  #creative :is(.buildTitle, .buildHistory, .buildCamera) button {
+    width: 34px;
+    height: 34px;
+  }
+  #creative .buildActions button {
+    height: 34px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  #creative .buildActions button svg {
+    width: 16px;
+    height: 16px;
+  }
+  #creative .buildCamera {
+    padding: 2px;
+    right: 6px;
+    top: 44%;
+    gap: 2px;
+  }
+  #creative .buildCamera button svg {
+    width: 18px;
+    height: 18px;
+  }
+  #creative .buildShelf {
+    width: min(98vw, 510px);
+    gap: 0;
+    padding: 5px;
+    border-radius: 19px;
+  }
+  #creative .buildShelf button {
+    min-width: 0;
+    width: 11.11%;
+    font-size: clamp(9px, 2.45vw, 12px);
+    height: 53px;
+    line-height: 14px;
+    border-radius: 12px;
+  }
+  #creative .buildShelf button:nth-child(7) {
+    margin: 0;
+  }
+  #creative .buildShelf button:nth-child(7)::before {
+    content: none;
+  }
+  #creative .buildShelf button svg {
+    width: min(8.4vw, 35px);
+    height: 32px;
+  }
+  #creative .buildColours {
+    bottom: calc(var(--floor) + 79px);
+    padding: 5px 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 10px;
+  }
+  #creative .buildHint {
+    bottom: calc(var(--floor) + 79px);
+    text-align: center;
+    width: max-content;
+    max-width: 94%;
+    white-space: normal;
+    font-size: 12px;
+    line-height: 15px;
+    padding: 5px 10px;
+  }
+  #creative:has(.buildColours:not([hidden])) .buildHint {
+    bottom: calc(var(--floor) + 131px);
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #creative {
+    --pad: 7px;
+    --floor: 8px;
+  }
+  #creative .buildTitle strong {
+    display: none;
+  }
+  #creative .buildTitle {
+    height: 45px;
+  }
+  #creative .buildHistory {
+    top: var(--pad);
+    right: calc(var(--pad) + 105px);
+  }
+  #creative .buildActions {
+    top: var(--pad);
+    left: 65px;
+    transform: none;
+  }
+  #creative .buildColours {
+    left: var(--pad);
+    bottom: 49%;
+    transform: translateY(50%);
+    flex-direction: column;
+    gap: 5px;
+    padding: 5px;
+  }
+  #creative .buildColours button {
+    width: 25px;
+    height: 25px;
+  }
+  #creative .buildShelf {
+    padding: 4px;
+    width: auto;
+    gap: 2px;
+  }
+  #creative .buildShelf button {
+    height: 50px;
+    width: min(9vw, 58px);
+    font-size: 11px;
+  }
+  #creative .buildShelf button svg {
+    width: 30px;
+    height: 30px;
+  }
+  #creative .buildCamera {
+    top: 49%;
+    gap: 0;
+  }
+  #creative :is(.buildTitle, .buildHistory, .buildCamera) button {
+    width: 32px;
+    height: 32px;
+  }
+  #creative .buildHint,
+  #creative:has(.buildColours:not([hidden])) .buildHint {
+    bottom: 74px;
+    padding: 2px 10px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 720px) and (min-width: 651px) and (orientation: portrait),
+  (max-height: 763px) and (min-width: 701px) {
+  #lifeDock {
+    gap: 7px;
+  }
+  #lifeDock button {
+    width: 54px;
+    height: 54px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  body #lifeDock {
+    top: 48%;
+    gap: 6px;
+  }
+  body #lifeDock button {
+    height: clamp(43px, 7.1dvh, 56px);
+    width: 54px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #creative .buildWalk {
+    min-width: 98px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #creative .buildHistory {
+    right: calc(var(--pad) + 111px);
+  }
+  #creative .buildActions button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  #creative .buildCamera {
+    top: 49%;
+    padding: 2px;
+  }
+}
+@media (max-height: 407px) and (orientation: landscape) {
+  #creative .buildCamera {
+    flex-direction: row;
+    top: 68px;
+    right: 10px;
+    transform: none;
+  }
+  #creative .buildCamera button {
+    height: 32px;
+    width: 32px;
+  }
+}
+
+#creative .buildTitle strong {
+  max-width: min(22vw, 200px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#creative .buildHint {
+  max-width: 94vw;
+  text-align: center;
+  white-space: normal;
+}
