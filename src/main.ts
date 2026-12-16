@@ -3,6 +3,7 @@ import './style.css'
 import { Earth, home, harbour, type Place, type House } from './earth'
 import { avatar } from './avatar'
 import { Studio } from './studio'
+import { Wildlife } from './wildlife'
 import { life } from './life'
 import { navigate } from './navigation'
 import { sky } from './sky'
@@ -47,8 +48,10 @@ const rides = new Rides(player.body, player.rider, paint, scene, () => void trav
 let earth: Earth,
   loading = false
 const position = player.body.position
+const wildlife = new Wildlife(scene, renderer)
 const studio = new Studio(
   renderer,
+  wildlife,
   player.wear,
   () => earth.refreshHome(),
   () => !!earth && !loading,
@@ -276,6 +279,7 @@ controls(
     if (!earth || loading) return
     if (studio.screen !== 'street') return studio.click(x, y)
     if (rides.mode === 'Walk') {
+      if (wildlife.tap(x, y, camera, position, false)) return
       const h = earth.pickHouse(x, y, camera)
       if (h?.id && h.id === life.homeId) get('myHome').click()
       else if (h) studio.visit(h)
@@ -290,6 +294,8 @@ function frame(now: number) {
   const delta = Math.min(0.06, time - previous)
   previous = time
   if (!earth || document.querySelector('dialog[open]')) return
+  if (loading || (studio.screen !== 'street' && studio.screen !== 'room')) wildlife.pause()
+  else wildlife.resume()
   if (studio.screen === 'home') {
     const h = cottage()
     if (!h) {
@@ -325,6 +331,7 @@ function frame(now: number) {
   player.update(time, delta, speed, rides.mode, rides.motion.pace, rides.motion.turn)
   earth.neighbours.update(earth, time)
   frameCamera(time, delta)
+  if (!loading) wildlife.street(earth, position, player.body.rotation.y, rides.mode, delta)
   renderer.render(scene, camera)
 }
 renderer.setAnimationLoop(frame)

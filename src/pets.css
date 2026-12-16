@@ -1,0 +1,222 @@
+#lifeDock #pets svg,
+#petTitle svg {
+  color: #b94056;
+  fill: #ff9299;
+}
+#invitation {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  left: 50%;
+  translate: -50%;
+  bottom: 99px;
+  padding: 7px 11px 7px 7px;
+  border-radius: 26px;
+  background: #fffaf0;
+  box-shadow:
+    0 4px #f0d6b4,
+    0 10px 26px #43322342;
+  animation: meet 0.26s ease-out;
+  white-space: nowrap;
+}
+@keyframes meet {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+#invitation img,
+.petRow img {
+  width: 56px;
+  height: 56px;
+  border-radius: 20px;
+}
+:is(#invitation, .petRow) strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 1000;
+}
+:is(#invitation, .petRow) small {
+  display: block;
+  font-weight: 800;
+  color: #876954;
+  font-size: 14px;
+}
+#adopt,
+.petRow button:last-child {
+  padding: 12px 16px;
+  background: #137b70;
+  box-shadow: 0 3px #0e594f;
+  color: white;
+  font-weight: 950;
+  border-radius: 17px;
+}
+#adopt svg {
+  width: 20px;
+  height: 20px;
+  fill: #ffacaf;
+}
+#later,
+.petRow button:not(:last-child) {
+  width: 36px;
+  height: 36px;
+  background: #f4e8d9;
+  color: #70584a;
+}
+#later svg,
+.petRow svg {
+  width: 18px;
+  height: 18px;
+}
+body[data-studio]:not([data-studio='room']) #invitation,
+body:has(#lifeDock[hidden]) #invitation {
+  display: none;
+}
+body:has(#invitation:not([hidden])) #doorAction {
+  bottom: 189px;
+}
+#petBook {
+  width: min(510px, 94vw);
+  max-height: 85dvh;
+  background: #fffaf0;
+}
+#petTitle {
+  display: flex;
+  align-items: center;
+}
+#petHint {
+  color: #765d4d;
+  line-height: 1.45;
+}
+.petRow,
+.petRow form {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.petRow {
+  padding-block: 14px;
+  border-top: 2px solid #f1e3cf;
+}
+.petRow > div,
+.petRow form,
+.petRow input {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.petRow input {
+  width: 100%;
+  padding: 10px;
+  border-radius: 14px;
+  border: 2px solid #108174;
+}
+.petRow button:last-child {
+  font-size: 14px;
+  padding: 11px;
+}
+@media (max-width: 650px) {
+  #invitation {
+    gap: 7px;
+    bottom: 39px;
+    padding: 6px;
+    border-radius: 20px;
+    max-width: 98vw;
+  }
+  #invitation strong {
+    font-size: 16px;
+  }
+  #invitation small {
+    font-size: 12px;
+  }
+  #invitation img,
+  .petRow img {
+    width: 44px;
+    height: 44px;
+    border-radius: 15px;
+  }
+  #adopt {
+    padding: 12px 10px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  #adopt svg {
+    width: 16px;
+  }
+  body[data-studio='room'] #invitation {
+    bottom: auto;
+    top: 103px;
+  }
+  body:has(#invitation:not([hidden])) #doorAction {
+    bottom: 113px;
+  }
+  .petRow > button:last-child {
+    width: 100%;
+  }
+  .petRow > div {
+    min-width: 110px;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  #invitation {
+    bottom: 82px;
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  #invitation img {
+    width: 42px;
+    height: 42px;
+    border-radius: 15px;
+  }
+  #invitation strong {
+    font-size: 16px;
+  }
+  #invitation small {
+    font-size: 12px;
+  }
+  #adopt {
+    padding: 8px 12px;
+  }
+  body:has(#invitation:not([hidden])) #doorAction {
+    bottom: 147px;
+  }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  #lifeDock {
+    top: max(50%, 363px);
+  }
+}
+@media (max-width: 650px) and (max-height: 660px) and (orientation: portrait) {
+  #lifeDock {
+    gap: 5px;
+    top: 55%;
+  }
+  #lifeDock button {
+    height: 47px;
+  }
+  body:has(#lifeDock:not([hidden])) #minimap {
+    left: var(--gap);
+    right: auto;
+    top: 78px;
+  }
+}
+@media (min-width: 651px) and (max-width: 1229px) and (min-height: 631px) {
+  body:has(#invitation:not([hidden])) #transport {
+    bottom: var(--gap);
+  }
+  body:has(#invitation:not([hidden])) #tips {
+    display: none;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  body[data-studio='room'] #invitation {
+    top: auto;
+    bottom: 71px;
+  }
+  #lifeDock {
+    gap: 5px;
+  }
+}

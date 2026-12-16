@@ -28,6 +28,7 @@ import {
   Zap,
   Rotate3D,
   Waves,
+  Heart,
   PawPrint,
   ShoppingBag,
 } from 'lucide'
@@ -62,6 +63,7 @@ export const icons = {
   boost: Zap,
   roll: Rotate3D,
   sea: Waves,
+  heart: Heart,
   me: PawPrint,
   shop: ShoppingBag,
 }

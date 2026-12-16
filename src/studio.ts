@@ -18,6 +18,7 @@ import {
 } from 'lucide'
 import { avatar } from './avatar'
 import { Room } from './room'
+import type { Wildlife } from './wildlife'
 import {
   animals,
   life,
@@ -132,6 +133,7 @@ export class Studio {
   }
   constructor(
     private renderer: T.WebGLRenderer,
+    private wildlife: Wildlife,
     private change: () => void,
     private refresh: () => void,
     ready: () => boolean,
@@ -575,6 +577,12 @@ export class Studio {
   }
   click(x: number, y: number) {
     if (!this.room || (this.screen !== 'decorate' && this.screen !== 'room')) return
+    if (
+      this.screen === 'room' &&
+      !this.seat &&
+      this.wildlife.tap(x, y, this.room.camera, this.room.actor.body.position, true)
+    )
+      return
     const hit = this.room.pick(x, y, !!this.selection)
     if (!hit) return
     if (this.screen === 'decorate') {
@@ -648,6 +656,7 @@ export class Studio {
     this.closeUp = dressing ? T.MathUtils.damp(this.closeUp, this.zoom ? 1 : 0, 9, dt) : 0
     room.actor.update(time, dt, walking ? 3.5 : 0, 'Walk', 0, 0, !!this.seat, this.closeUp)
     const { width, height } = available()
+    if (this.screen === 'room') this.wildlife.room(room.scene, room.actor.body.position, dt)
     room.render(this.renderer, width, height, dressing, this.closeUp)
   }
   houseView(camera: T.PerspectiveCamera, h: Cottage, base: number) {

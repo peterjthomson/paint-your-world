@@ -67,11 +67,24 @@
     <section id="lifeDock" aria-label="My things">
       <button id="me" class="panel"><i data-icon="me"></i>Me</button>
       <button id="myHome" class="panel"><i data-icon="home"></i>Home</button>
+      <button id="pets" class="panel"><i data-icon="heart"></i>Pets</button>
       <button id="shop" class="panel"><i data-icon="shop"></i>Shop</button>
       <button id="wallet" class="panel" title="Starbucks · Walk 25 m for 10 more">
         <span class="coin">★</span><b></b>
       </button>
     </section>
+    <section class="panel" id="invitation" aria-label="New friend" aria-live="polite" hidden>
+      <img id="petImage" alt="" />
+      <div><strong id="petName"></strong><small id="petKind"></small></div>
+      <button id="adopt">Adopt pet</button>
+      <button id="later" aria-label="Maybe later" title="Maybe later"><i data-icon="close"></i></button>
+    </section>
+    <dialog id="petBook" aria-labelledby="petTitle">
+      <button class="close" aria-label="Close"><i data-icon="close"></i></button>
+      <h2 id="petTitle"><i data-icon="heart"></i> My pets</h2>
+      <p id="petHint"></p>
+      <div id="petList"></div>
+    </dialog>
     <button id="doorAction" class="panel" hidden></button>
     <section id="studio" hidden>
       <div id="drawer" class="panel" hidden></div>
@@ -124,6 +137,10 @@
       <p>
         Tap <b>Me</b> to choose your animal and outfit. Use <b>Home</b> to design your cottage or go inside.
         Tap a neighbour’s cottage to peek through the window.
+      </p>
+      <p>
+        When an animal follows you, tap <b>Adopt pet</b>. Tap a wild animal to say hello. Open <b>Pets</b>
+        to rename a friend or choose who walks with you. Pets come back when you finish a ride.
       </p>
       <p>
         Choose a ride. W and S move, A and D steer or look around on the train. Press Space or tap the trail

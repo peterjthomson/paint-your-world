@@ -1,6 +1,21 @@
-# Create & Explore by Fox V3.1
+# Create & Explore by Fox V3.2
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. The village has stone lanes, autumn gardens and a view across Waitematā Harbour. The wider world and all eight ways of getting around are still here.
+
+![Peaches comes over to meet the player and Maple the Labrador puppy in Devonport](docs/meet-peaches.jpg)
+
+## Meet a pet
+
+- Walk near an animal and watch for a heart. When it trots over, choose **Adopt pet** or **×** to say maybe later. Adoption is free. Tap a nearby animal to invite it over, even if you already have a companion.
+- Open **Pets** on the right while on foot. Use the pencil to rename a friend, **Stay home** to go solo or **Walk with me** to choose a different companion. Tap your pet for a happy bounce.
+- Choose **Home → Go inside** to meet Biscuit, the house puppy. The pets you adopt gather here. One can walk with you at a time. They wait during rides and rejoin you on foot.
+- Look for ten Labrador puppies in the neighbourhood, plus cats, spaniels, squirrels, moon hares and a tiger cub. Each has a name and can join your family once. Birds and butterflies stay wild. Press **7** to fly with them.
+
+| Back at the cottage                                | Flying with the flock                              |
+| -------------------------------------------------- | -------------------------------------------------- |
+| ![Maple and Biscuit at home](docs/house-puppy.jpg) | ![Birds and butterflies in flight](docs/flock.jpg) |
+
+## Dress up
 
 ![A fox in an embroidered indigo robe cups a glowing wisp in the wardrobe](docs/fox-portrait.jpg)
 
@@ -87,7 +102,7 @@ Open the local address shown by Vite. No API key, database or account is needed.
 
 ## What is saved
 
-The game keeps your animal, outfit, cottage colours, party flags, furniture, placements, lamp setting, Starbucks, walking progress, location, camera, light setting, starred places, recent stops and vehicle paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot outside. V3 reads earlier saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
+The game keeps your animal, outfit, adopted pets, their names, your walking companion, cottage colours, party flags, furniture, placements, lamp setting, Starbucks, walking progress, location, camera, light setting, starred places, recent stops and vehicle paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot outside. V3 reads earlier saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
 
 The game never asks for your device location. Place queries go to the search provider only when submitted. The map and terrain services receive tile requests for the places you view. Avoid entering private addresses into public search services.
 
@@ -108,7 +123,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 
@@ -118,6 +133,7 @@ To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL
 - `src/paint.ts` records geographic coordinates, surface normals, feature or generated owner IDs, colours and pattern parameters independently of the source data. [DecalGeometry](https://threejs.org/docs/pages/DecalGeometry.html) clips projections to surfaces. A canvas texture atlas and one combined mesh keep the draw count independent of the splash count. A large source map edit may change where a stored splash appears.
 - `src/motion.ts` integrates speed, steering and sideways slip. `src/wake.ts` renders temporary spray, sparks and wing trails independently of saved paint.
 - `src/sky.ts` uses a shared noise texture for cloud layers, moving water and reflected light. The three light settings are artistic presets.
+- `src/wildlife.ts` handles nearby encounters and companion movement. `src/critters.ts` and `src/flocks.ts` draw animals, birds and butterflies using instanced geometry. `src/pets.ts` stores pet names and the active companion separately from the cottage save.
 - `src/life.ts` describes the wardrobe, wallet, catalogue and floor space. `src/studio.ts` connects the side controls and the game world. `src/room.ts` builds the cutaway interior on first use. All previews share the game’s WebGL renderer.
 - `src/avatar.ts` animates the player. `src/face.ts` and `src/sculpt.ts` shape the head, eyes, whiskers and fur for each species. `src/outfits.ts` builds the clothing and poses the limbs. The wardrobe uses a separate camera and lighting in `src/portrait.ts`. Only the close-up robe pose activates the animated light in `src/wisp.ts`.
 - `src/cockpit.ts` and `src/rides.ts` build and animate the vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
