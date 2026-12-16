@@ -1,4 +1,11 @@
-import { ElevationSource, VectorTiles, decodeTerrarium, type TileRequest } from 'three-map-terrain'
+import {
+  ElevationSource,
+  VectorTileData,
+  VectorTiles,
+  decodeTerrarium,
+  gunzip,
+  type TileRequest,
+} from 'three-map-terrain'
 
 // The starter area includes the harbour, the city skyline and the adjoining suburbs.
 const bundled = new Set([
@@ -20,14 +27,16 @@ function path(z: number, x: number, y: number) {
   if (id === '14-16147-9997') return '/data/devonport'
   if (bundled.has(id)) return '/data/harbour/' + id
 }
-const local = new VectorTiles({ url: (z, x, y) => path(z, x, y) + '.pbf' })
 const online = new VectorTiles({ api: 'openfreemap' })
-const heights = new ElevationSource({
-  url: (z, x, y) => {
-    const file = path(z, x, y)
-    return file ? file + '.png' : `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`
-  },
-})
+const heights = new ElevationSource({ api: 'aws' })
+
+// The library omits credentials for public tile servers. Bundled files
+// belong to the game itself and can be behind the site's sign-in.
+async function localFile(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal, mode: 'same-origin', credentials: 'same-origin' })
+  if (!response.ok) throw new Error(`Failed to load ${url} (${response.status})`)
+  return response
+}
 
 // Share in-flight downloads between the horizon, terrain segments and collision data.
 // One cancelled consumer must not cancel a neighbouring segment's data.
@@ -51,7 +60,32 @@ function cache<T>(load: (tile: TileRequest) => Promise<T>) {
   }
 }
 
-export const vector = cache((tile) => (path(tile.z, tile.x, tile.y) ? local : online).load(tile))
-export const elevation = cache((tile) => heights.load(tile))
+export const vector = cache(async (tile) => {
+  const file = path(tile.z, tile.x, tile.y)
+  if (!file) return online.load(tile)
+  const response = await localFile(file + '.pbf', tile.signal)
+  return new VectorTileData(await gunzip(await response.arrayBuffer()))
+})
+
+export const elevation = cache(async (tile) => {
+  const file = path(tile.z, tile.x, tile.y)
+  if (!file) return heights.load(tile)
+  const response = await localFile(file + '.png', tile.signal)
+  // Each RGB triplet encodes a height. Colour correction changes the terrain.
+  const bitmap = await createImageBitmap(await response.blob(), {
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
+  })
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const context = canvas.getContext('2d')!
+    context.drawImage(bitmap, 0, 0)
+    return context.getImageData(0, 0, bitmap.width, bitmap.height)
+  } finally {
+    bitmap.close()
+  }
+})
 export const relief = 0.88
 export const altitude = (r: number, g: number, b: number) => decodeTerrarium(r, g, b) * relief
