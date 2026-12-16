@@ -17,7 +17,18 @@ import {
   Waves,
   createElement,
 } from 'lucide'
-import { boosting, drifting, get, settings, tell, tool, view, steering, lift, lastLook } from './controls'
+import {
+  boosting,
+  drifting,
+  get,
+  settings,
+  tell,
+  tool,
+  view,
+  steering,
+  lift,
+  transportMenu,
+} from './controls'
 import { home, nearest, type Earth, type Street } from './earth'
 import { Transfer } from './transfer'
 import { Foot } from './foot'
@@ -381,7 +392,7 @@ export type Flight = { height: number; speed: number }
 
 export class Rides {
   mode: Mode = 'Walk'
-  painting = true
+  painting = false
   readonly transfer: Transfer
   readonly foot = new Foot()
   depth = 0
@@ -394,6 +405,12 @@ export class Rides {
   private direction = 1
   private railway = false
   private heading = 0
+  get chaseHeading() {
+    return this.mode === 'Walk' ? this.player.rotation.y - Math.PI : this.heading + this.motion.slip * 0.74
+  }
+  get lookingFromTrain() {
+    return !!this.track && Math.abs(this.motion.turn) > 0.01
+  }
   altitude = 0
   motion = new Motion()
   private fallSpeed = 0
@@ -505,13 +522,12 @@ export class Rides {
       caption.textContent = name
       button.append(createElement(modes[name]), caption)
       button.onclick = () => {
-        if (this.mode === name) get('transport').classList.remove('expanded')
+        if (this.mode === name) transportMenu(false)
         else this.choose(name)
       }
       this.buttons.set(name, button)
       get('modes').append(button)
     }
-    get('toggleRide').onclick = () => get('transport').classList.toggle('expanded')
     get('cruise').onclick = () => {
       if (this.mode === 'Submarine') {
         this.targetDepth = this.targetDepth > 0 ? 0 : 12
@@ -546,7 +562,7 @@ export class Rides {
     get('drift').hidden = !['Car', 'Jet Ski', 'Quad bike', 'Hovercraft'].includes(this.mode)
     get('pilot').hidden = this.mode !== 'Plane'
     get('roll').hidden = this.mode !== 'Plane'
-    get('toggleRide').replaceChildren(createElement(modes[this.mode]), this.mode)
+    get('rideName').textContent = this.mode
     get('flow').hidden = this.mode === 'Walk' || !this.canSpray
     const sub = this.mode === 'Submarine'
     get('cruise').hidden = this.mode !== 'Plane' && !sub
@@ -565,6 +581,8 @@ export class Rides {
     const from = this.mode
     const carried = flight?.speed ?? this.motion.speed
     const turn = this.motion.turn
+    // During a camera catch-up, carry the actual course into the next ride.
+    let departure = !flight && Math.abs(carried) > 2 ? this.chaseHeading : view.yaw
     const breach = this.submerged
     const previous = this.vehicles.get(from)?.group
     const leaving =
@@ -592,13 +610,13 @@ export class Rides {
             this.world.ground(point.x, point.y) !== undefined
           ) {
             launch = point
-            view.yaw = yawFor(point.clone().sub(origin))
+            departure = view.yaw = yawFor(point.clone().sub(origin))
             break
           }
         }
       }
       if (!launch) {
-        get('transport').classList.remove('expanded')
+        transportMenu(false)
         if (name === 'Submarine' || this.world.project(home).distanceTo(origin) < 1500)
           this.launch(name, skydive ? { height: skydive, speed: carried } : undefined)
         else tell('Find open water or choose Harbour on the map')
@@ -644,7 +662,7 @@ export class Rides {
     this.ring.visible = false
     this.railGlow.intensity = 0
     for (const { group } of this.vehicles.values()) group.visible = false
-    get('transport').classList.remove('expanded')
+    transportMenu(false)
     const walking = name === 'Walk'
     if (walking) tool('trail')
     this.rider.scale.setScalar(
@@ -683,7 +701,7 @@ export class Rides {
     this.flightY = p.y
     view.pitch = framing[name][0]
     view.distance = framing[name][1]
-    this.heading = view.yaw
+    this.heading = departure
     if (!walking) {
       if (!this.vehicles.has(name)) {
         const vehicle = model(name)
@@ -792,10 +810,7 @@ export class Rides {
     this.wake.update(player, 'Walk', motion, false, dt, foot.swimming)
     if (document.body.dataset.foot !== foot.action) {
       document.body.dataset.foot = foot.action
-      get('toggleRide').replaceChildren(
-        createElement(foot.swimming ? Waves : modes.Walk),
-        foot.swimming ? 'Swim' : 'Walk',
-      )
+      get('rideName').textContent = foot.swimming ? 'Swim' : 'Walk'
       get('jumpLabel').textContent = foot.spring
         ? 'Bounce'
         : foot.swimming
@@ -841,7 +856,6 @@ export class Rides {
       this.track = next
       this.direction = facing * sign
       const heading = yawFor(tangent(next).multiplyScalar(this.direction))
-      view.yaw += heading - this.heading
       this.heading = heading
     }
     return p
@@ -945,12 +959,7 @@ export class Rides {
     const previousSpeed = motion.speed
     const yaw = motion.step(mode, dt, -input.y, input.x, boosting(), drifting())
     if (!guided) this.heading += yaw
-    view.yaw += yaw
-    if (motion.speed && !guided && performance.now() - lastLook > 1400) {
-      const offset = this.heading + motion.slip * 0.74 - view.yaw
-      view.yaw += Math.atan2(Math.sin(offset), Math.cos(offset)) * (1 - Math.exp(-5 * dt))
-    }
-
+    if (guided || this.pilot) view.yaw += yaw
     const course = this.heading + motion.slip
     const distance = motion.speed * dt
     const step = new T.Vector2(-Math.sin(course), -Math.cos(course))

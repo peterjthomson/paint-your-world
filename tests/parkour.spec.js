@@ -74,7 +74,7 @@ async function start(page) {
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route('https://**/*', (r) => r.abort())
   await page.goto('/')
-  await expect(page.locator('#mapButton')).toBeEnabled({ timeout: 16000 })
+  await expect(page.locator('#minimap')).toBeEnabled({ timeout: 16000 })
   await page.evaluate(() => {
     window.phases = []
     new MutationObserver(() => {
@@ -148,9 +148,9 @@ test('interrupt tricks, recover the seat and skip cinematics with reduced motion
   await expect(body).toHaveAttribute('data-foot', 'jump')
   await page.keyboard.press('9')
   await expect(page.locator('#jump')).toBeHidden()
-  await expect(page.locator('#flow')).toHaveText('Tyre prints on')
-  await page.keyboard.press('Space')
   await expect(page.locator('#flow')).toHaveText('Tyre prints off')
+  await page.keyboard.press('Space')
+  await expect(page.locator('#flow')).toHaveText('Tyre prints on')
   expect(errors).toEqual([])
 })
 

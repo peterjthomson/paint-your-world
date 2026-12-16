@@ -7,6 +7,10 @@ import {
   Earth,
   Map as MapIcon,
   Star,
+  Settings,
+  Rocket,
+  BookOpen,
+  ChevronRight,
   Volume2,
   VolumeX,
   MapPin,
@@ -46,7 +50,10 @@ export const icons = {
   star: Star,
   pin: MapPin,
   muted: VolumeX,
-  sound: Volume2,
+  settings: Settings,
+  rocket: Rocket,
+  book: BookOpen,
+  next: ChevronRight,
   undo: Undo2,
   eraser: Eraser,
   up: ChevronUp,
@@ -108,15 +115,31 @@ get('pattern').onclick = () => {
   menu.hidden = !menu.hidden
   get('pattern').setAttribute('aria-expanded', String(!menu.hidden))
 }
+const preferences = get<HTMLDialogElement>('settings')
+get('settingsButton').onclick = () => preferences.showModal()
 get('sound').onclick = () => {
   settings.sound = !settings.sound
-  get('sound').replaceChildren(createElement(settings.sound ? Volume2 : VolumeX))
-  get('sound').title = settings.sound ? 'Turn sound off' : 'Turn sound on'
-  get('sound').setAttribute('aria-label', get('sound').title)
+  const sound = get('sound')
+  sound.firstElementChild!.replaceWith(createElement(settings.sound ? Volume2 : VolumeX))
+  sound.setAttribute('aria-checked', String(settings.sound))
+  get('soundState').textContent = settings.sound ? 'On' : 'Off'
 }
 get('help').onclick = () => get<HTMLDialogElement>('guide').showModal()
-for (const b of document.querySelectorAll<HTMLButtonElement>('.close,#play'))
+for (const b of document.querySelectorAll<HTMLButtonElement>('.close'))
   b.onclick = () => b.closest('dialog')!.close()
+get('play').onclick = () => {
+  get<HTMLDialogElement>('guide').close()
+  preferences.close()
+}
+
+export function transportMenu(open: boolean) {
+  get('toggleRide').setAttribute('aria-expanded', String(open))
+}
+get('toggleRide').onclick = () => transportMenu(get('toggleRide').getAttribute('aria-expanded') !== 'true')
+document.addEventListener('pointerdown', (e) => {
+  if (!get('transport').contains(e.target as Node)) transportMenu(false)
+})
+
 for (const [name, color] of Object.entries(colors)) {
   const button = document.createElement('button')
   button.className = 'swatch'
@@ -135,7 +158,13 @@ for (const [name, color] of Object.entries(colors)) {
 }
 
 export const view = { yaw: 0, pitch: 0.273, distance: 6.5 }
-export let lastLook = 0
+let dragging = false
+let changedLook = false
+export function manualLook() {
+  const looking = dragging || changedLook
+  changedLook = false
+  return looking
+}
 export function lift() {
   return Number(keys.has('KeyE') || keys.has('PageUp')) - Number(keys.has('KeyQ') || keys.has('PageDown'))
 }
@@ -156,7 +185,7 @@ export function steering() {
 }
 export function movement() {
   const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 6.4 : 3.15
-  return steering().clampLength(0, 1).rotateAround(new T.Vector2(), -view.yaw).multiplyScalar(speed)
+  return steering().clampLength(0, 1).multiplyScalar(speed)
 }
 export function controls(
   click: (x: number, y: number) => void,
@@ -165,7 +194,6 @@ export function controls(
 ) {
   let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | undefined
   game.onpointerdown = (e) => {
-    get('transport').classList.remove('expanded')
     if (!get('options').hidden) {
       tool(settings.tool)
       return
@@ -186,17 +214,24 @@ export function controls(
       slide(drag.x, drag.y, dx, dy, start)
       return
     }
-    lastLook = performance.now()
+    dragging = changedLook = true
     view.yaw = drag.yaw + dx * 0.006
     view.pitch = T.MathUtils.clamp(drag.pitch - dy * 0.004, -0.075, 1.23)
     game.style.cursor = 'grabbing'
   }
   game.onpointerup = (e) => {
-    if (drag?.id === e.pointerId && !drag.moved && e.button === 0) click(e.clientX, e.clientY)
+    if (drag?.id !== e.pointerId) return
+    if (!drag.moved && e.button === 0) click(e.clientX, e.clientY)
+    dragging = false
     drag = undefined
     game.style.cursor = ''
   }
-  game.onpointercancel = () => (drag = undefined)
+  game.onlostpointercapture = (e) => {
+    if (drag?.id !== e.pointerId) return
+    drag = undefined
+    dragging = false
+    game.style.cursor = ''
+  }
   game.onwheel = (e) => {
     if (document.body.dataset.studio) return
     view.distance = T.MathUtils.clamp(view.distance + e.deltaY * 0.005, 3.8, 17)
@@ -252,6 +287,11 @@ export function controls(
       }
       return
     }
+    if (e.code === 'Escape' && get('toggleRide').getAttribute('aria-expanded') === 'true') {
+      transportMenu(false)
+      get('toggleRide').focus()
+      return
+    }
     keys.add(e.code)
     if (e.code === 'Space') {
       e.preventDefault()
@@ -273,7 +313,7 @@ export function controls(
     if (e.code === 'KeyV' && !get('pilot').hidden) get('pilot').click()
     if (e.code === 'KeyR' && !get('roll').hidden) get('roll').click()
     if (e.code === 'KeyL') get('light').click()
-    if (e.code === 'KeyM') get('mapButton').click()
+    if (e.code === 'KeyM') get('minimap').click()
     if (e.code === 'KeyZ') get('undo').click()
     if (e.code === 'KeyB' || e.code === 'Escape') tool('trail')
     if (e.code === 'KeyE' && !get('tools').hidden && get('cruise').hidden) get('erase').click()
@@ -284,6 +324,8 @@ export function controls(
     held.clear()
     stick.set(0, 0)
     keys.clear()
+    dragging = false
     drag = undefined
+    game.style.cursor = ''
   }
 }

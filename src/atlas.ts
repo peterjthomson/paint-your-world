@@ -254,6 +254,6 @@ export function setupMap(
     atlas.close()
     void travel(destination, exact, destination === station)
   }
-  get('place').onclick = get('mapButton').onclick = show
+  get('place').onclick = get('minimap').onclick = show
   show()
 }

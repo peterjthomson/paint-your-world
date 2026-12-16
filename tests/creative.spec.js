@@ -139,7 +139,7 @@ test('build on the actual Devonport cottages, shops and lawns, then return to th
   await expect(page.getByText('My cottage')).toBeVisible()
   await page.keyboard.press('Escape')
   await page.reload()
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
   await click('Build')
   await expect(undo).toBeDisabled()
   expect(errors).toEqual([])
@@ -162,7 +162,7 @@ test('the same neighbourhood keeps edits for a return trip within the session', 
       },
     }),
   )
-  await page.locator('#mapButton').click()
+  await page.locator('#minimap').click()
   await page.getByRole('searchbox').fill('Duders Avenue')
   await page.keyboard.press('Enter')
   await page.locator('#results button').first().click()

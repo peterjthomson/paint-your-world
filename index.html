@@ -19,14 +19,18 @@
         >
       </button>
       <nav>
-        <button class="panel" id="mapButton" aria-label="Map"><img src="/map.svg" alt="" /> Map</button>
         <button class="panel round" id="light" title="Change light (L)" aria-label="Change light">
           <i data-icon="sun"></i>
         </button>
-        <button class="panel round" id="sound" title="Turn sound on" aria-label="Turn sound on">
-          <i data-icon="muted"></i>
+        <button
+          class="panel round"
+          id="settingsButton"
+          aria-label="Settings"
+          title="Settings"
+          aria-haspopup="dialog"
+        >
+          <i data-icon="settings"></i>
         </button>
-        <button class="panel round" id="help" aria-label="How to play" title="How to play">?</button>
       </nav>
     </header>
     <canvas width="520" height="90" id="compass" aria-label="Compass"></canvas>
@@ -65,7 +69,16 @@
         <button class="panel" hidden id="cruise" title="Change flying height (C)"></button>
         <button id="flow" class="panel" hidden title="Toggle vehicle paint (Space)"></button>
       </div>
-      <button id="toggleRide" class="panel" aria-label="Choose transport"></button>
+      <button
+        id="toggleRide"
+        class="panel"
+        aria-label="Choose transport"
+        aria-controls="modes"
+        aria-expanded="false"
+        title="Choose transport"
+      >
+        <i data-icon="rocket"></i><span id="rideName">Walk</span><i data-icon="up"></i>
+      </button>
       <div id="modes" class="panel"></div>
     </section>
     <section id="lifeDock" aria-label="My things">
@@ -119,21 +132,32 @@
         ><span><i data-icon="click"></i><span id="action">Tap a cottage</span></span>
       </div>
     </footer>
-    <aside>
-      <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> ·
-      <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a><br />
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-        >© OpenStreetMap contributors</a
-      >
-      ·
-      <a
-        href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
-        target="_blank"
-        rel="noopener"
-        >Mapzen</a
-      >
-    </aside>
-    <dialog id="guide">
+    <dialog id="settings" aria-labelledby="settingsTitle">
+      <button class="close" aria-label="Close settings"><i data-icon="close"></i></button>
+      <h2 id="settingsTitle">Settings</h2>
+      <button id="sound" role="switch" aria-label="Game sound" aria-checked="false">
+        <i data-icon="muted"></i> Game sound <span id="soundState">Off</span>
+      </button>
+      <button id="help" aria-haspopup="dialog">
+        <i data-icon="book"></i> How to play <i data-icon="next"></i>
+      </button>
+      <section id="credits">
+        <h3>Map credits</h3>
+        <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> ·
+        <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a><br />
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+        ·
+        <a
+          href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+          target="_blank"
+          rel="noopener"
+          >Mapzen</a
+        >
+      </section>
+    </dialog>
+    <dialog id="guide" aria-label="How to play">
       <button class="close" aria-label="Close"><i data-icon="close"></i></button>
       <img src="/fox.svg" width="74" alt="" />
       <h2>Create &amp; Explore by Fox</h2>
@@ -142,7 +166,10 @@
         Do it again in midair for a big flipping leap. Aim for a low roof! Walk into water to swim, then tap
         <b>Dolphin</b> to leap out.
       </p>
-      <p>Drag to look around. Scroll to zoom. Open <b>Map</b> to find a place and travel there.</p>
+      <p>
+        Drag to look around and scroll to zoom. Keep moving and the camera gently swings behind you. Tap the
+        <b>minimap</b> or press M to travel.
+      </p>
       <p>
         Tap <b>Me</b> to choose your animal and outfit. Use <b>Home</b> to design your cottage or go inside.
         Tap a neighbour’s cottage to peek through the window.
@@ -151,6 +178,10 @@
         On foot, tap <b>Build</b> to reshape the streets around you. Tap a roof to add a floor, drag a cottage
         wider or draw a new wing on the land. Tap <b>Explore</b> to walk around. Changes last until you
         reload.
+      </p>
+      <p>
+        Choose <b>Planters</b> (6) in Build. Drag for alternating rows of vegetables and flowers. Tap a pair
+        again to swap sides.
       </p>
       <p>
         Select <b>Garden</b> (G) or <b>Playground</b> (P) in Build. Tap to place one piece, tap it again to
@@ -162,8 +193,9 @@
         to rename a friend or choose who walks with you. Pets come back when you finish a ride.
       </p>
       <p>
-        Choose a ride. W and S move, A and D steer or look around on the train. Press Space or tap the trail
-        button to turn vehicle paint on or off. Choose trail colours below and undo with Z.
+        Tap the <b>rocket</b> to choose a ride. W and S move, A and D steer or look around on the train. Paint
+        trails start off. Press Space or tap the trail button to start painting. Pick a colour below and undo
+        with Z.
       </p>
       <p>On the globe, drag to rotate and tap to open the street map. Star a place to save it here.</p>
       <p>

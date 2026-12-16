@@ -71,8 +71,7 @@
 }
 body[data-studio]
   :is(header, footer, #handling, #transport, #lifeDock, #place, #compass, #readout, #minimap, #doorAction),
-body[data-studio]:not([data-studio='room']) #touch,
-body[data-studio]:not([data-studio='home']) aside {
+body[data-studio]:not([data-studio='room']) #touch {
   display: none;
 }
 body[data-studio] #game {
@@ -311,10 +310,6 @@ body[data-studio] #notice {
   }
   #drawer h3 {
     margin-top: 7px;
-  }
-  body[data-studio='home'] aside {
-    bottom: auto;
-    top: 0;
   }
   #lifeDock {
     gap: 9px;

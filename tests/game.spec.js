@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
     }),
   )
   await page.goto('/')
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
   await expect(page.locator('#notice')).toBeEmpty()
   await expect(page.locator('#undo')).toBeDisabled()
 })
@@ -44,7 +44,7 @@ test('neighbours are read only and home colours survive a map trip', async ({ pa
   const changed = await profile()
   expect(changed.colours).toMatchObject({ Roof: '#395a86', Door: '#ee91a9' })
   expect(await marks(page)).toEqual([])
-  await page.locator('#mapButton').click()
+  await page.locator('#minimap').click()
   await page.getByRole('searchbox').fill('Duders Avenue')
   await page.keyboard.press('Enter')
   await page.locator('#results button').first().click()
@@ -59,7 +59,7 @@ test('neighbours are read only and home colours survive a map trip', async ({ pa
   await page.keyboard.press('Escape')
   expect(await profile()).toEqual(changed)
   await page.reload()
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
   expect(await profile()).toEqual(changed)
 })
 
@@ -98,7 +98,7 @@ test.describe('mobile', () => {
     page,
   }, info) => {
     await page.setViewportSize({ width: 375, height: 730 })
-    for (const id of ['me', 'myHome', 'shop', 'wallet', 'mapButton', 'help', 'touch']) {
+    for (const id of ['me', 'myHome', 'shop', 'wallet', 'minimap', 'settingsButton', 'touch']) {
       await expect(page.locator('#' + id)).toBeInViewport({ ratio: 1 })
     }
     await expect(page.locator('#brush')).toHaveCount(0)
@@ -142,12 +142,17 @@ test('vehicle trails, spray, paint switch and undo', async ({ page }) => {
       count,
     )
   const ride = async (mode) => {
+    await page.locator('#toggleRide').click()
     await page.locator('#modes').getByRole('button', { name: mode, exact: true }).click()
     await page.keyboard.down('w')
     await frames(13)
     await page.keyboard.up('w')
     await frames(2)
   }
+  await ride('Car')
+  await expect(page.locator('#flow')).toHaveAttribute('aria-pressed', 'false')
+  expect(await marks(page)).toEqual([])
+  await page.locator('#flow').click()
   await ride('Car')
   const trail = await marks(page)
   expect(trail.length).toBeGreaterThan(0)
@@ -174,5 +179,7 @@ test('vehicle trails, spray, paint switch and undo', async ({ page }) => {
   expect(await marks(page)).toEqual(rails)
   await page.reload()
   await expect(page.locator('#undo')).toBeEnabled()
+  await page.keyboard.press('4')
+  await expect(page.locator('#flow')).toHaveAttribute('aria-pressed', 'false')
   expect(await marks(page)).toEqual(rails)
 })

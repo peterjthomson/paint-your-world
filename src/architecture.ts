@@ -313,16 +313,13 @@ export function model(b: Batch, plot: Plot, ground: (x: number, z: number) => nu
             if (link[s === 1 ? 0 : 2]) add('box', stone, 0, h / 2, s * 0.8, 0.82, h, 1.6)
         return
       }
+      case 'Planters':
       case 'Garden':
       case 'Playground':
         parkTile(b, c, near)
         return
       case 'Tree':
         plant(b, seed, 1.27)
-        return
-      case 'Flowers':
-        for (let j = 0; j < 6; j++)
-          bouquet(b, seed + j * 193, ((j % 3) - 1) * 0.941, 0, j < 3 ? -0.54 : 0.54, 1.11)
         return
       default:
         return

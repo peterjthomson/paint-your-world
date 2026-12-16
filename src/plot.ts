@@ -7,7 +7,7 @@ export const tools = [
   'Wall',
   'Path',
   'Tree',
-  'Flowers',
+  'Planters',
   'Garden',
   'Playground',
   'Height',
@@ -23,14 +23,16 @@ export const finishes = [
   { name: 'Honey', roof: '#d7872e', wall: '#fff0ce', trim: '#316364' },
   { name: 'Heather', roof: '#925079', wall: '#ffdbcd', trim: '#6b4361' },
 ]
+const planters = ['Veggies & flowers', 'Flowers & veggies'] as const
 export const features = {
-  Garden: ['Rose arch', 'Fountain', 'Bench', 'Vegetable beds'],
+  Planters: planters,
+  Garden: ['Rose arch', 'Fountain', 'Bench', planters[0]],
   Playground: ['Slide', 'Swings', 'Seesaw', 'Trampoline'],
 } as const
 type Outdoor = keyof typeof features
 export type Feature = (typeof features)[Outdoor][number]
 export function outdoor(kind: string): kind is Outdoor {
-  return kind === 'Garden' || kind === 'Playground'
+  return kind === 'Planters' || kind === 'Garden' || kind === 'Playground'
 }
 export type Cell = { kind: Kind; height: number; style: number; feature?: Feature }
 export type Plot = Map<string, Cell>
@@ -69,7 +71,11 @@ export function place(plot: Plot, pos: Point, tool: Tool, style: number, rise = 
     if (solid(old) || road(old)) return
     const options: readonly Feature[] = features[tool]
     let variant = 0
-    if (start) {
+    if (tool === 'Planters' && (start || old?.kind !== tool)) {
+      // Each tile has two beds. Reverse the pair in alternate rows, including
+      // when separate strokes meet or the player starts on a negative grid row.
+      variant = Math.abs(pos.z) % 2
+    } else if (start) {
       // Lay out a mixed court from the corner the player started on.
       // Every 2 by 2 patch offers all four features, even if dragged backwards.
       const dx = Math.abs(pos.x - start.x),

@@ -153,18 +153,6 @@ nav button {
 .round {
   width: 54px;
 }
-#mapButton {
-  font-size: 20px;
-  font-weight: 1000;
-  padding: 0 21px 0 15px;
-}
-#mapButton img {
-  width: 33px;
-}
-#help {
-  font-size: 29px;
-  font-weight: 1000;
-}
 footer {
   left: 50%;
   bottom: max(16px, env(safe-area-inset-bottom));
@@ -293,18 +281,6 @@ kbd {
 kbd:last-of-type {
   margin-right: 2px;
 }
-aside {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  border-radius: 10px 0 0 0;
-  padding: 4px 9px;
-  text-align: right;
-  color: #405452;
-  background: #fffdf3cc;
-  font-size: 11px;
-  line-height: 1.25;
-}
 a {
   color: inherit;
   text-decoration: none;
@@ -408,6 +384,60 @@ h2 {
   margin: 0 0 14px;
   gap: 10px;
   letter-spacing: -0.7px;
+}
+#settings {
+  width: min(375px, 94vw);
+}
+#settings h2 {
+  margin: 0 0 22px 4px;
+}
+#settings :is(#sound, #help) {
+  justify-content: flex-start;
+  background: #f3eddf;
+  gap: 13px;
+  font-size: 17px;
+  width: 100%;
+  padding: 14px 16px;
+  margin-top: 9px;
+}
+#settings button > svg:first-child {
+  color: #187970;
+}
+#settings :is(#sound, #help):hover {
+  background: #e8e2d4;
+}
+#help svg:last-child,
+#soundState {
+  margin-left: auto;
+}
+#soundState {
+  font-size: 14px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  background: #fffdf7;
+}
+#sound[aria-checked='true'] #soundState {
+  background: #15746a;
+  color: white;
+}
+#credits {
+  border-top: 1px solid #ded7c8;
+  margin-top: 21px;
+  padding-top: 15px;
+  color: #50656b;
+  font-size: 13px;
+  line-height: 1.85;
+  text-align: center;
+}
+#credits h3 {
+  font-size: 14px;
+  margin: 0;
+}
+#credits a {
+  color: #15746a;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 #guide {
   text-align: center;
@@ -539,15 +569,6 @@ input {
     bottom: max(34px, env(safe-area-inset-bottom));
     gap: 9px;
   }
-  aside {
-    font-size: 10px;
-  }
-  aside br {
-    display: none;
-  }
-  aside a {
-    padding: 0 2px;
-  }
   nav {
     gap: 7px;
   }
@@ -575,14 +596,6 @@ input {
   }
   .round {
     width: 45px;
-  }
-  #mapButton {
-    font-size: 16px;
-    padding: 0 10px;
-    gap: 4px;
-  }
-  #mapButton img {
-    width: 26px;
   }
 }
 @media (max-width: 650px) {
@@ -630,9 +643,6 @@ input {
   #options {
     right: auto;
   }
-  #sound {
-    display: none;
-  }
   .location small {
     font-size: 10px;
   }
@@ -676,7 +686,7 @@ input {
 #transport {
   position: absolute;
   right: var(--gap);
-  bottom: 49px;
+  bottom: max(var(--gap), env(safe-area-inset-bottom));
   pointer-events: none;
   display: flex;
   align-items: flex-end;
@@ -685,15 +695,30 @@ input {
   z-index: 5;
 }
 #modes {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 5px;
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  width: min(373px, 100vw - 2 * var(--gap));
+  background: #fffdf6;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  padding: 6px;
+  border-radius: 24px;
+  pointer-events: auto;
+}
+#toggleRide[aria-expanded='true'] + #modes {
+  display: grid;
+}
+body:has(#toggleRide[aria-expanded='true']) :is(#lifeDock, #jump, #handling, #readout) {
+  visibility: hidden;
 }
 #modes button {
-  width: 39px;
-  height: 39px;
-  border-radius: 50%;
+  flex-direction: column;
+  gap: 4px;
+  height: 56px;
+  border-radius: 17px;
+  font-size: clamp(10px, 2.87vw, 12px);
 }
 #modes button:hover {
   background: #eee7d9;
@@ -712,7 +737,20 @@ input {
   stroke-width: 2.2;
 }
 #toggleRide {
-  display: none;
+  min-height: 44px;
+  color: #fff;
+  background: #15746a;
+}
+#toggleRide svg:first-child {
+  color: #ffdc85;
+  stroke-width: 2.3;
+}
+#toggleRide svg:last-child {
+  width: 16px;
+  transition: transform 0.2s;
+}
+#toggleRide[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
 }
 #rideActions {
   display: flex;
@@ -723,24 +761,6 @@ input {
 }
 #saved {
   flex-wrap: wrap;
-}
-@media (max-width: 1229px) {
-  #toggleRide {
-    display: flex;
-  }
-  #modes {
-    display: none;
-  }
-  #transport.expanded #modes {
-    display: flex;
-    position: absolute;
-    bottom: calc(100% + 12px);
-    right: 0;
-    flex-wrap: wrap;
-    max-width: 93vw;
-    width: max-content;
-    justify-content: center;
-  }
 }
 .panel {
   border-width: 2px;
@@ -840,29 +860,6 @@ input {
   .round {
     width: 46px;
   }
-  #help {
-    font-size: 23px;
-  }
-  #mapButton {
-    font-size: 17px;
-    padding: 0 15px 0 11px;
-  }
-  #mapButton img {
-    width: 27px;
-  }
-}
-@media (min-width: 1230px) {
-  #modes {
-    padding: 4px;
-  }
-  #modes button {
-    width: 36px;
-    height: 36px;
-  }
-  #modes svg {
-    width: 21px;
-    height: 21px;
-  }
 }
 @media (min-width: 651px) and (max-width: 1229px) {
   #transport {
@@ -880,6 +877,12 @@ input {
   }
 }
 @media (pointer: coarse) and (min-width: 651px), (max-height: 590px) and (min-width: 651px) {
+  #toggleRide svg:last-child {
+    transform: rotate(180deg);
+  }
+  #toggleRide[aria-expanded='true'] svg:last-child {
+    transform: none;
+  }
   #transport {
     top: 78px;
     bottom: auto;
@@ -898,7 +901,7 @@ input {
   .location {
     max-width: 34vw;
   }
-  #transport.expanded #modes {
+  #modes {
     top: calc(100% + 10px);
     bottom: auto;
   }
@@ -907,6 +910,12 @@ input {
   }
 }
 @media (max-width: 650px) {
+  #toggleRide {
+    min-height: 36px;
+  }
+  #toggleRide svg:last-child {
+    display: none;
+  }
   #transport {
     top: 77px;
     bottom: auto;
@@ -916,7 +925,7 @@ input {
     max-width: 97vw;
     justify-content: flex-end;
   }
-  #transport.expanded #modes {
+  #modes {
     top: calc(100% + 10px);
     bottom: auto;
   }
@@ -927,9 +936,12 @@ input {
     padding: 5px 8px;
     gap: 4px;
   }
+  #toggleRide svg:first-child {
+    width: 19px;
+    height: 19px;
+  }
   #flow svg,
-  #cruise svg,
-  #toggleRide svg {
+  #cruise svg {
     width: 15px;
     height: 19px;
   }
@@ -1151,14 +1163,11 @@ input {
 }
 @media (max-width: 650px) {
   .location {
-    max-width: calc(100vw - 227px);
+    max-width: calc(100vw - 140px);
   }
   #notice {
     width: max-content;
     max-width: 85vw;
-  }
-  #modes button {
-    width: min(39px, 10vw);
   }
 }
 @media (max-width: 410px) {
@@ -1198,14 +1207,6 @@ input {
     padding: 5px;
     font-size: 11px;
   }
-
-  #mapButton {
-    font-size: 0;
-    gap: 0;
-  }
-  .location {
-    max-width: calc(100vw - 188px);
-  }
 }
 @media (max-height: 500px) {
   #handling {
@@ -1222,62 +1223,19 @@ input {
 body[data-transfer='skydive'] :is(#lifeDock, #doorAction, #handling, #tools, #rideActions, #invitation) {
   display: none;
 }
-@media (max-width: 650px) {
-  #transport.expanded #modes {
-    width: min(93vw, 292px);
-    border-radius: 25px;
-    gap: 5px;
-  }
-  #modes button {
-    width: min(12.9vw, 40px);
-    height: 39px;
-  }
-}
 body[data-ride='Submarine'] #tools > :not(#palette) {
   display: none;
 }
-#modes button span {
-  display: none;
-}
-@media (min-width: 1230px) and (max-width: 1430px) {
-  #modes button {
-    width: clamp(29px, 2.44vw, 35px);
-    height: 35px;
-  }
-  #modes {
-    gap: 0;
-  }
-}
-@media (max-width: 1229px) {
-  #transport.expanded #modes {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    width: min(95vw, 373px);
-    gap: 3px;
-    padding: 6px;
-    border-radius: 24px;
-  }
-  #modes button span {
-    display: block;
-    font-size: clamp(10px, 2.87vw, 12px);
-  }
-  #modes button {
-    width: 100%;
-    flex-direction: column;
-    gap: 4px;
-    height: 56px;
-    border-radius: 17px;
-  }
-}
 @media (max-height: 520px) and (orientation: landscape) {
-  #transport.expanded #modes {
+  #modes {
     grid-template-columns: repeat(6, 1fr);
     width: min(93vw, 504px);
   }
 }
 #waterline {
   pointer-events: none;
-  position: absolute;
+  /* Keep the oversized splash out of the page's scrollable area. */
+  position: fixed;
   inset: -62% 0;
   opacity: 0;
   background:

@@ -30,11 +30,14 @@ const signs: Record<Tool, string> = {
     `<path fill="#945b3f" d="M21 39V21h6v18Z"/>
   <path fill="#4e9358" d="M22 32C4 38 2 21 10 17 7 5 21 3 25 9 35 2 44 12 38 18 51 29 35 37 22 32Z"/>
   <path fill="#9ac34c" d="M10 20C3 10 14 5 18 7 23-4 36 4 34 12c8 8-4 15-10 9-3 5-12 5-14-1Z"/><path fill="none" d="m17 26 7 7 6-8"/>`,
-  Flowers:
+  Planters:
     lawn +
-    `<path d="M24 39V13m0 25L12 20m12 18 13-15"/><path fill="#579842" d="M24 38q-12-1-17-10 13 0 17 10 7-10 17-9-7 10-17 9Z"/>
-  <circle fill="#f58685" cx="11" cy="20" r="7"/><circle fill="#f9eff0" cx="37" cy="21" r="7"/>
-  <path fill="#ffac24" d="M18 17Q7 10 18 7q6-12 11 0 12 3 0 10-2 10-11 0Z"/><circle fill="#fff3a2" cx="23" cy="12" r="4"/>`,
+    `<path d="M14 32V12m0 13L7 20m7 4 6-4" fill="none" stroke="#397244" stroke-width="3"/>
+    <path fill="#f27084" d="M9 16C1 16 2 7 9 8c1-7 10-7 10 0 7-1 8 8 0 8 0 7-10 7-10 0Z"/><circle fill="#ffdf68" cx="14" cy="12" r="4"/>
+    <path fill="#76a943" d="M32 20C22 16 22 6 31 11c-2-12 11-8 5 0 12-5 10 6-4 9Z"/>
+    <ellipse fill="#f88a27" cx="33" cy="23" rx="11" ry="8"/><ellipse fill="#ffb737" cx="33" cy="23" rx="5" ry="8"/>
+    <path fill="#b76c46" d="M5 28h38l-2 12H7Z"/><path fill="#f4bd79" d="M3 26h42v5H3Z"/>
+    <path d="M12 35h2m20 0h2" stroke-width="3"/>`,
   Garden:
     lawn +
     `<path d="M19 37V18a7 7 0 0 1 14 0v19" fill="none" stroke="#965332" stroke-width="4"/>

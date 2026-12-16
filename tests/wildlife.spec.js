@@ -10,7 +10,7 @@ const shot = async (page, info, name) => {
 test.beforeEach(async ({ page }) => {
   await page.route('https://**/*', (r) => r.abort())
   await page.goto('/')
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
 })
 
 test('meet a puppy, adopt, name, take a walk, fly and reunite after a reload', async ({ page }, info) => {
@@ -47,7 +47,7 @@ test('meet a puppy, adopt, name, take a walk, fly and reunite after a reload', a
   await shot(page, info, 'flock')
   await page.keyboard.press('1')
   await page.reload()
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
   await press('Pets')
   await expect(page.locator('#petList')).toContainText('Marmalade')
   await press('Stay home')
@@ -81,7 +81,7 @@ test('meet another pet in the cottage and switch companions without losing eithe
   await press('Walk with me')
   expect(await family(page)).toEqual({ names: { maple: 'Maple', biscuit: 'Biscuit' }, active: 'maple' })
   await page.reload()
-  await expect(page.locator('#mapButton')).toBeEnabled()
+  await expect(page.locator('#minimap')).toBeEnabled()
   await press('Pets')
   await expect(page.locator('.petRow').filter({ hasText: 'Biscuit' })).toContainText('At home')
 })

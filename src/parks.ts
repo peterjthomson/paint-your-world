@@ -18,7 +18,8 @@ export function parkSurface(feature: Feature, x: number, z: number) {
   let height = 0.085
   switch (feature) {
     case 'Rose arch':
-    case 'Vegetable beds':
+    case 'Veggies & flowers':
+    case 'Flowers & veggies':
       if (side > 0.58 && side < 1.5 && Math.abs(z) < 1.37) height = 0.73
       else if (side < 0.5) height = 0.15
       break
@@ -121,26 +122,54 @@ function garden(b: Batch, feature: Feature, paint: string, petal: string) {
     const x = 1.048 * s
     add('stone', paint, x, 0.213, 0, 0.94, 0.34, 2.76)
     add('box', cedar, x, 0.387, 0, 0.79, 0.061, 2.62)
-    for (const end of sides) add('box', '#e29954', x + end * 0.419, 0.39, 0, 0.111, 0.108, 2.71)
-    if (feature === 'Vegetable beds') {
+    // Cedar rails, a lip around the soil and chunky corner posts.
+    for (const end of sides) {
+      add('box', '#e7a362', x + end * 0.419, 0.39, 0, 0.111, 0.108, 2.71)
+      add('box', '#f0b477', x, 0.39, end * 1.324, 0.94, 0.108, 0.11)
+      for (const edge of sides) add('stone', timber, x + edge * 0.4, 0.274, end * 1.286, 0.17, 0.432, 0.17)
+    }
+    if (feature !== 'Rose arch') {
+      const vegetables = feature === 'Veggies & flowers' ? s < 0 : s > 0
       for (let j = 0; j < 4; j++) {
         const z = (j - 1.5) * 0.63
-        if (s < 0) {
-          add('leaf', '#519e4f', x, 0.54, z, 0.73, 0.39, 0.69)
-          add('leaf', '#abd356', x, 0.72, z, 0.48, 0.46, 0.47)
+        if (!vegetables) {
+          const y = j % 2 ? 0.68 : 0.76
+          blooms(x, y, z, 0.51)
+          add('flower', j % 2 ? gold : petal, x, y + 0.37, z, 0.42, 0.4, 0.42, 0.22 * s, j * 1.7)
+        } else if (j % 2 === 0) {
+          // Cabbage hearts nestled in a rosette of outer leaves.
+          for (let k = 0; k < 5; k++) {
+            const a = (k * 2 * pi) / 5
+            add(
+              'leaf',
+              '#50974a',
+              x + 0.19 * Math.cos(a),
+              0.578,
+              z - 0.19 * Math.sin(a),
+              0.34,
+              0.38,
+              0.36,
+              -0.61,
+              a,
+            )
+          }
+          add('leaf', '#acd457', x, 0.705, z, 0.45, 0.42, 0.43)
         } else {
-          for (let k = 0; k < 5; k++)
+          for (let k = 0; k < 6; k++) {
+            const a = (k * pi) / 3
             add(
               'ball',
-              j % 2 ? '#ffa712' : '#ef6822',
-              x + 0.122 * Math.cos(k * 1.26),
-              0.61,
-              z + 0.122 * Math.sin(k * 1.26),
-              0.39,
-              0.49,
-              0.37,
+              j === 1 ? '#ffa712' : '#ef6822',
+              x + 0.143 * Math.cos(a),
+              0.623,
+              z + 0.143 * Math.sin(a),
+              0.36,
+              0.47,
+              0.36,
             )
-          add('trunk', '#458445', x, 0.887, z, 0.11, 0.19, 0.12, 0.32)
+          }
+          add('trunk', '#458445', x, 0.877, z, 0.1, 0.19, 0.11, 0.32)
+          add('leaf', '#6b9d30', x + 0.106, 0.877, z, 0.25, 0.091, 0.15, 0.35)
         }
       }
       continue
@@ -261,7 +290,7 @@ export function parkTile(b: Batch, tile: Cell, near: (Cell | null)[]) {
   const { feature, style } = tile
   if (!feature) return
   const { roof, trim } = finishes[style]
-  const lawn = tile.kind === 'Garden'
+  const lawn = tile.kind !== 'Playground'
   const add = b.add.bind(b)
   add('box', lawn ? '#92b759' : '#ebbd7a', 0, -0.417, 0, unit, 1, unit)
   // Only edge the outside. Leave the centre of each side open to paths.

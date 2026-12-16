@@ -9,7 +9,8 @@ import { navigate } from './navigation'
 import { Reef } from './reef'
 import { sky } from './sky'
 import { glow } from './landscape'
-import { controls, game, get, movement, settings, tell, view } from './controls'
+import { FollowCamera } from './follow'
+import { controls, game, get, manualLook, movement, settings, tell, view } from './controls'
 import { Rides, framing, type Flight } from './rides'
 import { Paint } from './paint'
 import { setupPalette } from './patterns'
@@ -56,6 +57,8 @@ const rides = new Rides(
 let earth: Earth,
   loading = false
 const position = player.body.position
+const follow = new FollowCamera()
+let lastMode = rides.mode
 const wildlife = new Wildlife(scene, renderer)
 const studio = new Studio(
   renderer,
@@ -138,7 +141,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist()
 })
 // Load Leaflet only when the player opens the map.
-get('mapButton').onclick = get('place').onclick = async () => {
+get('minimap').onclick = get('place').onclick = async () => {
   try {
     const { setupMap } = await import('./atlas')
     setupMap(current, travel)
@@ -146,7 +149,6 @@ get('mapButton').onclick = get('place').onclick = async () => {
     tell('The map could not open. Try again.')
   }
 }
-get('minimap').onclick = () => get('mapButton').click()
 async function travel(
   place: Place,
   saved = false,
@@ -156,7 +158,7 @@ async function travel(
   flight?: Flight,
 ) {
   if (loading) return
-  get('place').disabled = get('mapButton').disabled = true
+  get('place').disabled = get('minimap').disabled = true
   loading = true
   tell('Exploring ' + place.name + '…', 0)
   const next = new Earth(place)
@@ -167,7 +169,7 @@ async function travel(
     next.dispose()
     loading = false
     tell('Could not reach that place. Try again soon.')
-    get('place').disabled = get('mapButton').disabled = false
+    get('place').disabled = get('minimap').disabled = false
     if (!earth && place !== home) await travel(home, true)
     return
   }
@@ -200,7 +202,7 @@ async function travel(
   frameCamera(performance.now() / 1000, 0, true)
   camera.updateMatrixWorld()
   loading = false
-  get('place').disabled = get('mapButton').disabled = false
+  get('place').disabled = get('minimap').disabled = false
   persist()
 }
 
@@ -244,6 +246,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
       rides.climb * 0.3 -
       Math.min(1, pace) * (plane ? 0.043 : 0.065),
   )
+  if (snapCamera || drop) follow.reset(position)
   if (snapCamera) {
     cameraTilt = pitch
     cameraYaw = view.yaw
@@ -257,7 +260,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   cameraDistance = T.MathUtils.damp(cameraDistance, targetDistance, 7, dt)
   const yaw = cameraYaw + (transfer.diving ? 1.12 * rush : transfer.plunging ? -0.45 * rush : 0),
     distance = cameraDistance
-  const focus = position.clone()
+  const focus = follow.focus(position, rides.mode === 'Walk' ? distance : distance * 0.6, camera.aspect, yaw)
   focus.y += cameraHeight
   const high = T.MathUtils.smoothstep(rides.altitude, 0, 95)
   mist.density = T.MathUtils.lerp(rides.mode === 'Walk' ? 0.009 : 0.0021, 0.00025, Math.sqrt(high))
@@ -287,9 +290,14 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   const check = new T.Vector2()
   const dx = Math.sin(yaw),
     dz = Math.cos(yaw)
+  // Test from the actual character to the offset camera while they move off centre.
+  const reach = distance * Math.cos(pitch)
+  const sight = new T.Vector2(focus.x + dx * reach - position.x, focus.z + dz * reach - position.z)
+  const length = sight.length()
+  sight.normalize()
   let tilt = -Infinity
-  for (let d = 0.28; d < distance * Math.cos(pitch) + 0.3; d += 0.32) {
-    check.set(position.x + dx * d, position.z + dz * d)
+  for (let d = 0.28; d < length + 0.3; d += 0.32) {
+    check.set(position.x + sight.x * d, position.z + sight.y * d)
     if (plane || drop || airborne || rides.foot.rooftop) {
       const roof = earth.roofAt(check) ?? earth.ground(check.x, check.y) ?? 0
       if (roof > focus.y) tilt = Math.max(tilt, Math.min(1.36, Math.atan2(roof - focus.y + 1, d)))
@@ -299,7 +307,7 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
     if (!building) continue
     tilt = Math.max(
       tilt,
-      Math.min(Math.acos(Math.max(0, d - 0.36) / distance), Math.atan2(building.height + 3, d)),
+      Math.min(Math.acos(T.MathUtils.clamp((d - 0.36) / distance, 0, 1)), Math.atan2(building.height + 3, d)),
     )
     break
   }
@@ -309,6 +317,8 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   camera.lookAt(focus)
   camera.rotateZ(-rides.bank * (plane ? 0.16 : 0.07) - transfer.roll)
   if (rides.pilot) rides.pilotView(camera)
+  // A tree at the edge of the frame can now obscure the character.
+  focus.set(position.x, focus.y, position.z)
   if (earth.clearSight?.(camera.position, focus, earth.hiddenTrees)) paint.syncTrees()
   earth.horizon.setVisibility(position, 2.6 / mist.density)
   // Keep the shadow map centred on the streets below during a climb.
@@ -377,12 +387,27 @@ function frame(now: number) {
   }
   const walking = rides.mode === 'Walk' && !rides.transfer.dropping
   if (!loading) {
+    if (lastMode !== rides.mode) {
+      follow.reset(position)
+      lastMode = rides.mode
+    }
+    const looking = manualLook()
     if (walking) {
-      const distance = rides.walk(delta, movement())
+      const distance = rides.walk(delta, follow.walk(movement(), view.yaw))
       if (distance) studio.explore(distance)
       if (rides.foot.action === 'walk') nearbyDoor()
       else get('doorAction').hidden = true
     } else rides.update(delta, time)
+    if (!rides.transfer.dropping) {
+      const steering = Math.abs(rides.motion.turn) > 0.1 && !rides.lookingFromTrain
+      view.yaw = follow.update(delta, view.yaw, {
+        heading: rides.chaseHeading,
+        moving: rides.velocity > 0.08 || steering,
+        walking,
+        steering: steering && !rides.pilot,
+        looking: looking || rides.lookingFromTrain,
+      })
+    }
     earth.stream(
       position,
       () => paint.bind(earth),

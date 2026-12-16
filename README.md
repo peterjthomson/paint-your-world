@@ -1,14 +1,26 @@
-# Create & Explore by Fox V3.7
+# Create & Explore by Fox V3.8
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
 
-## Gardens and playgrounds
+## Try the follow camera
+
+Hold **D** or drag the stick right. Your animal walks across the screen while the camera waits a second, then the view swings gently behind them. Hold the same direction to keep travelling in a straight line. On a phone or at a sprint the camera can move sooner to keep your animal in frame. Drag anywhere on the scenery to take over the view.
+
+Tap the **rocket** to pick a ride. Vehicle paint starts off each time you load the game. Tap the trail button or press **Space** to turn it on. That choice carries over when you switch rides. Tap the **minimap** to travel and the **gear** for game sound, help and map credits.
+
+![The rocket menu above Buchanan Street](docs/transport-menu.jpg)
+
+## Planters, gardens and playgrounds
+
+Choose **Build → Planters** (6) and tap open land for a pair of raised beds with a stepping-stone path between them. One bed grows pumpkins and cabbages, the other grows flowers. Drag to fill an area. The beds alternate across each row and switch sides in the next row. Tap a pair to swap sides or choose a colour to repaint it.
+
+![Raised flower and vegetable beds in Devonport](docs/planters.jpg)
 
 Choose **Build** on foot, then **Garden** (G) or **Playground** (P). Tap a patch of open land to place a feature. Tap it again with the same tool to cycle through the choices. Choose a different colour and tap a feature to repaint it.
 
 | Tool | First tap | Second tap | Third tap | Fourth tap |
 | --- | --- | --- | --- | --- |
-| Garden | Rose arch | Fountain | Bench | Vegetable beds |
+| Garden | Rose arch | Fountain | Bench | Veggies & flowers |
 | Playground | Slide | Swings | Seesaw | Trampoline |
 
 Drag a two-by-two square to place all four together. Neighbouring tiles share open edges, and paths connect to them. Drawing around houses, towers, walls, gates or paths leaves those pieces in place. **Undo** reverses a whole drag. **Erase** removes a single tile. Outdoor areas follow the same session rules as other building edits.
@@ -35,7 +47,7 @@ For a quick trip, start in Devonport and choose **Jet Ski** (8) to reach the har
 
 Each switch combines the departure and arrival. Try a scooter tailwhip into a bike wheelie, a quad jump into a drifting car, or a spinning hovercraft into a jet ski carve. The train rolls into position, the boat rocks over a wave and the plane banks as it lifts away.
 
-Take the **Quad bike** down Buchanan Street, keep moving and switch to **Hovercraft**. The quad turns tightly and leaves two strips of tyre prints. The hovercraft slides farther and carries you across the shoreline. Both can drift and boost.
+Take the **Quad bike** down Buchanan Street, keep moving and switch to **Hovercraft**. The quad turns tightly and can paint two strips of tyre prints. The hovercraft slides farther and carries you across the shoreline. Both can drift and boost.
 
 ![Hovering above the street on a cushion of air](docs/hovercraft.jpg)
 
@@ -126,7 +138,7 @@ Press **L** or tap the sun to cycle through these views. Watch the light move ac
 ## Try a drift
 
 - Press **4** for the car. Hold **W** to accelerate, release to coast and use **S** to brake and reverse. Hold **Shift** or the **Boost** button to accelerate beyond cruising speed in any vehicle.
-- Press **8** in the starter village or choose **Map → Harbour → Travel** for the jet ski. It leans into turns, slides further than the car and leaves a twin wake. Press **Space** to leave just foam and spray.
+- Press **8** in the starter village or choose **Minimap → Harbour → Travel** for the jet ski. It leans into turns, slides further than the car and leaves a twin wake. Press **Space** to add twin jets of paint to the foam and spray.
 - In either ride, build speed and hold **X** or **Drift** while steering. When the button turns gold, let go of Drift to get a short burst. On a phone, steer with the left stick and hold the ride buttons with your right thumb.
 
 ![Sliding across Waitematā Harbour with a charged drift](docs/jet-ski.jpg)
@@ -136,7 +148,7 @@ Press **L** or tap the sun to cycle through these views. Watch the light move ac
 1. Choose **Plane** or press **7**. Start at rooftop height.
 2. Tap **Fly high** or press **C** to climb to a target of 155 metres above the ground. Hold **W** to fly forward, **A** or **D** to bank. Release to glide to a stop. Hold **Shift** for a faster pass.
 3. Hold **E** to climb or **Q** to descend. The height readout shows ground clearance. Automatic spray pauses while cruising. Press **V** or tap the camera for a pilot’s view with working instruments. Press **R** or tap **Roll** to roll in the direction of the turn.
-4. Tap **Paint run** or press **C** again. The plane comes down to about 12 metres, rising over obstacles. Pick a colour and fly forward to spray. **Space** toggles the spray on low passes.
+4. Tap **Paint run** or press **C** again. The plane comes down to about 12 metres, rising over obstacles. Pick a colour, press **Space** to turn the spray on and fly forward. Press **Space** again to stop painting.
 5. Press **1** to land on foot. If a building is underneath, your animal looks for a nearby open spot.
 
 ![The cockpit instruments looking out across the harbour](docs/pilot.jpg)
@@ -156,12 +168,12 @@ Open the local address shown by Vite. No API key, database or account is needed.
 
 - Walk with **WASD** or the arrows. Hold **Shift** to run. On a touch screen, drag the stick. Tap **Jump** or press **Space** once to jump and again in the air to leap.
 - Drag the scene to look around and scroll to zoom. The compass and north-up minimap follow the camera. Moving in a steerable vehicle gently brings the camera back behind you.
-- Tap the minimap or **Map**, or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
+- Tap the minimap or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
 - Try **Village shops** for the shopfronts or **Takarunga** for Mount Victoria. Use **Devonport** to return to Buchanan Street.
 - Keys **1–8** select Walk, Bike, Scooter, Car, Train, Boat, Plane and Jet Ski in that order. **9** selects Quad bike, **0** selects Hovercraft and **U** selects Submarine.
 - While riding, choose a trail colour. Open the splat menu for plane patterns, trail sizes and **Clean a whole object**. Outside the plane and submarine, **E** selects the eraser. **Escape** returns to trails and **Z** undoes the last change.
-- Use the transport buttons on the right. On narrow screens, tap the current ride to open it. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting.
-- For real tracks, try **Map → Wellington train → Travel**. Press **W** to leave the station. Use **Map → Devonport → Travel** to get back.
+- Tap the rocket on the right to open transport. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting.
+- For real tracks, try **Minimap → Wellington train → Travel**. Press **W** to leave the station. Use **Minimap → Devonport → Travel** to get back.
 
 | Ride            | Paint effect                                                               |
 | --------------- | -------------------------------------------------------------------------- |
@@ -186,7 +198,7 @@ The game never asks for your device location. Place queries go to the search pro
 
 The world uses real roads, coastlines, railways, elevation, building footprints and shop locations. It interprets them as a stylised neighbourhood. The player has one mapped cottage in Devonport and one furnished room. Other cottage interiors are fictional, generated for window visits. Shopfronts open the same catalogue. Each item can be owned once. There are no shared accounts or multiplayer visits. Distant buildings simplify into silhouettes, and detail can change as tiles arrive. Paint is attached to the close-up scenery. Missing data or an interrupted connection can leave gaps in the view or the route.
 
-Trains seek a mapped railway within 90 metres. Otherwise they use a temporary street track or can be steered in open country. Boats can glide on land. Jet skis stay on mapped water polygons. They look for water within 140 metres, skipping swimming pools. In the Devonport area, the harbour is the fallback launch spot. Return to Buchanan Street via **Map → Devonport → Travel**.
+Trains seek a mapped railway within 90 metres. Otherwise they use a temporary street track or can be steered in open country. Boats can glide on land. Jet skis stay on mapped water polygons. They look for water within 140 metres, skipping swimming pools. In the Devonport area, the harbour is the fallback launch spot. Return to Buchanan Street via **Minimap → Devonport → Travel**.
 
 Flight uses assisted steering and terrain clearance. You can hover, reverse and roll without stalling. The chase camera banks gently. The optional pilot view follows the full rotation.
 
