@@ -144,10 +144,13 @@
 #creative .buildShelf button[aria-pressed='true'] svg {
   transform: translateY(-4px) scale(1.09);
 }
-#creative .buildShelf button:nth-child(7) {
+#creative .buildShelf .playTool {
+  width: 98px;
+}
+#creative .buildShelf button.editStart {
   margin-left: 13px;
 }
-#creative .buildShelf button:nth-child(7)::before {
+#creative .buildShelf button.editStart::before {
   content: '';
   position: absolute;
   left: -9px;
@@ -188,7 +191,7 @@
 #creative .buildColours button[aria-pressed='false'] svg {
   display: none;
 }
-@media (max-width: 1180px) and (min-width: 701px) {
+@media (max-width: 1500px) and (min-width: 701px) {
   #creative .buildColours {
     flex-direction: column;
     bottom: 50%;
@@ -219,7 +222,10 @@
   #creative .buildShelf button {
     font-size: 12px;
     height: 65px;
-    width: 63px;
+    width: min(7.3vw, 63px);
+  }
+  #creative .buildShelf .playTool {
+    width: 80px;
   }
   #creative .buildShelf button svg {
     width: 40px;
@@ -276,23 +282,28 @@
     height: 18px;
   }
   #creative .buildShelf {
-    width: min(98vw, 510px);
+    width: min(97vw, 456px);
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 0;
     padding: 5px;
     border-radius: 19px;
   }
   #creative .buildShelf button {
     min-width: 0;
-    width: 11.11%;
-    font-size: clamp(9px, 2.45vw, 12px);
+    width: calc(100% / 6);
+    font-size: clamp(11px, 3vw, 12px);
     height: 53px;
     line-height: 14px;
     border-radius: 12px;
   }
-  #creative .buildShelf button:nth-child(7) {
+  #creative .buildShelf .playTool {
+    width: 30%;
+  }
+  #creative .buildShelf button.editStart {
     margin: 0;
   }
-  #creative .buildShelf button:nth-child(7)::before {
+  #creative .buildShelf button.editStart::before {
     content: none;
   }
   #creative .buildShelf button svg {
@@ -300,14 +311,14 @@
     height: 32px;
   }
   #creative .buildColours {
-    bottom: calc(var(--floor) + 79px);
+    bottom: calc(var(--floor) + 130px);
     padding: 5px 8px;
     left: 50%;
     transform: translateX(-50%);
     gap: 10px;
   }
   #creative .buildHint {
-    bottom: calc(var(--floor) + 79px);
+    bottom: calc(var(--floor) + 130px);
     text-align: center;
     width: max-content;
     max-width: 94%;
@@ -317,7 +328,12 @@
     padding: 5px 10px;
   }
   #creative:has(.buildColours:not([hidden])) .buildHint {
-    bottom: calc(var(--floor) + 131px);
+    bottom: calc(var(--floor) + 182px);
+  }
+}
+@media (max-width: 350px) {
+  #creative .buildActions button {
+    padding: 0 5px;
   }
 }
 @media (max-height: 580px) and (orientation: landscape) {
@@ -356,11 +372,21 @@
     padding: 4px;
     width: auto;
     gap: 2px;
+    flex-wrap: nowrap;
   }
   #creative .buildShelf button {
     height: 50px;
-    width: min(9vw, 58px);
+    width: min(calc((100vw - 121px) / 10), 58px);
     font-size: 11px;
+  }
+  #creative .buildShelf .playTool {
+    width: 72px;
+  }
+  #creative .buildShelf button.editStart {
+    margin-left: 0;
+  }
+  #creative .buildShelf button.editStart::before {
+    content: none;
   }
   #creative .buildShelf button svg {
     width: 30px;

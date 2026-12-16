@@ -1,6 +1,21 @@
-# Create & Explore by Fox V3.6
+# Create & Explore by Fox V3.7
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
+
+## Gardens and playgrounds
+
+Choose **Build** on foot, then **Garden** (G) or **Playground** (P). Tap a patch of open land to place a feature. Tap it again with the same tool to cycle through the choices. Choose a different colour and tap a feature to repaint it.
+
+| Tool | First tap | Second tap | Third tap | Fourth tap |
+| --- | --- | --- | --- | --- |
+| Garden | Rose arch | Fountain | Bench | Vegetable beds |
+| Playground | Slide | Swings | Seesaw | Trampoline |
+
+Drag a two-by-two square to place all four together. Neighbouring tiles share open edges, and paths connect to them. Drawing around houses, towers, walls, gates or paths leaves those pieces in place. **Undo** reverses a whole drag. **Erase** removes a single tile. Outdoor areas follow the same session rules as other building edits.
+
+![A playground and garden built side by side on a Devonport lawn](docs/garden-playground.jpg)
+
+Choose **Explore** and walk onto the blue trampoline mat. Tap **Bounce** or press **Space** for an extra-high jump. You can still leap again in midair. The other playground equipment and garden features are scenery you can walk around or jump onto.
 
 ## Rooftop runs and dolphin leaps
 
@@ -184,7 +199,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, rooftop landings, swimming, the dive from plane to reef, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, garden and playground layouts, trampoline jumps, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, rooftop landings, swimming, the dive from plane to reef, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 

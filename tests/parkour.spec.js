@@ -7,6 +7,7 @@ function course() {
   const p = new Vector3()
   const world = {
     floor: () => 0,
+    parkAt: () => undefined,
     roofAt: ({ x }) => (x >= 6 && x < 21 ? 7.6 - Math.abs(14 - x) * 0.21 : undefined),
     openWater: ({ x }) => x >= 24,
   }

@@ -14,6 +14,7 @@ export class Foot {
   swimming = false
   waterLeap = false
   rooftop = false
+  spring = false
   impact = 0
   flip = 0
   splash = 0
@@ -21,6 +22,7 @@ export class Foot {
     return this.velocity.length()
   }
   get action() {
+    if (this.spring) return 'bounce'
     return this.swimming
       ? 'swim'
       : this.airborne
@@ -36,11 +38,11 @@ export class Foot {
   }
   reset(yaw = 0, speed = 0) {
     this.velocity.set(Math.sin(yaw), Math.cos(yaw)).multiplyScalar(T.MathUtils.clamp(speed, -4, 9))
-    this.airborne = this.swimming = this.waterLeap = this.rooftop = this.queued = false
+    this.airborne = this.swimming = this.waterLeap = this.rooftop = this.spring = this.queued = false
     this.vertical = this.jumps = this.grace = this.spin = this.impact = this.flip = this.splash = 0
   }
   step(
-    world: Pick<Earth, 'floor' | 'roofAt' | 'openWater'>,
+    world: Pick<Earth, 'floor' | 'roofAt' | 'openWater' | 'parkAt'>,
     position: T.Vector3,
     input: T.Vector2,
     facing: number,
@@ -51,7 +53,8 @@ export class Foot {
     const p = new T.Vector2(position.x, position.z)
     let floor = world.floor(p.x, p.y) ?? position.y
     let roof = world.roofAt(p)
-    let surface = roof ?? floor
+    let park = world.parkAt(p)
+    let surface = roof ?? park?.height ?? floor
     const wet =
       this.swimming || (this.queued && !this.airborne && roof === undefined && world.openWater(p, floor))
     const jump = this.queued && this.jumps < 2
@@ -59,7 +62,7 @@ export class Foot {
     if (jump) {
       this.jumps = !this.airborne || this.grace > 0 ? 1 : 2
       this.grace = 0
-      this.vertical = this.jumps === 2 ? 18.6 : wet ? 12.25 : 15.5
+      this.vertical = this.jumps === 2 ? 18.6 : wet ? 12.25 : park?.spring && !this.airborne ? 26.5 : 15.5
       this.airborne = true
       this.spin = this.jumps === 2 || wet ? 0.74 : 0
       this.impact = 0
@@ -90,13 +93,16 @@ export class Foot {
         p[axis] += delta
         const ground = world.floor(p.x, p.y)
         const top = world.roofAt(p)
-        if (ground === undefined || (top !== undefined && top > Math.max(position.y, surface) + 0.42)) {
+        const nextPark = world.parkAt(p)
+        const ledge = top ?? nextPark?.height
+        if (ground === undefined || (ledge !== undefined && ledge > Math.max(position.y, surface) + 0.42)) {
           p[axis] -= delta
           continue
         }
         floor = ground
         roof = top
-        surface = top ?? floor
+        park = nextPark
+        surface = ledge ?? floor
       }
     this.grace = Math.max(0, this.grace - dt)
     if (!this.airborne && position.y > surface + 0.58) {
@@ -120,6 +126,7 @@ export class Foot {
     const swimming = !this.airborne && !this.rooftop && world.openWater(p, floor)
     if (swimming && !this.swimming) this.splash = this.impact > 0 ? 1.1 : 0.54
     this.swimming = swimming
+    this.spring = !this.airborne && !this.rooftop && !!park?.spring
     const travelled = Math.hypot(p.x - position.x, p.y - position.z)
     position.set(p.x, y, p.y)
     return travelled

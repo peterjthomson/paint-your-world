@@ -35,6 +35,19 @@ const signs: Record<Tool, string> = {
     `<path d="M24 39V13m0 25L12 20m12 18 13-15"/><path fill="#579842" d="M24 38q-12-1-17-10 13 0 17 10 7-10 17-9-7 10-17 9Z"/>
   <circle fill="#f58685" cx="11" cy="20" r="7"/><circle fill="#f9eff0" cx="37" cy="21" r="7"/>
   <path fill="#ffac24" d="M18 17Q7 10 18 7q6-12 11 0 12 3 0 10-2 10-11 0Z"/><circle fill="#fff3a2" cx="23" cy="12" r="4"/>`,
+  Garden:
+    lawn +
+    `<path d="M19 37V18a7 7 0 0 1 14 0v19" fill="none" stroke="#965332" stroke-width="4"/>
+    <path fill="#59a35d" d="M12 29C3 26 6 19 10 18 3 9 14 7 17 9 15 1 26 1 28 6 36 2 39 9 38 13 46 15 43 23 38 24l-4-2q0-10-9-10T17 28Z"/>
+    <path fill="#f28962" d="M5 30h16v9H7ZM29 31h15l-2 8H30Z"/>
+    <g fill="#ff8990"><circle cx="13" cy="12" r="4"/><circle cx="35" cy="12" r="4"/><circle cx="9" cy="28" r="4"/><circle cx="36" cy="28" r="4"/></g>
+    <circle cx="23" cy="7" r="4" fill="#ffc246"/><path stroke="#fff2ce" d="m23 37 4 1m-5 4 6 1"/>`,
+  Playground:
+    lawn +
+    `<path d="M7 36 13 16h11v21M9 29h10M11 23h9m-5 14 6-21" stroke-width="2.8" fill="none"/>
+    <path fill="#65bfb9" d="M10 16h17v6H10z"/><path fill="#ec6340" d="M17 20h10c8 0 5 13 17 13v5c-18 1-13-13-24-13Z"/>
+    <path fill="none" d="M10 16V9m16 7V9"/><path d="M5 11 17 2l14 9Z" fill="#ffc441"/>
+    <path d="M22 20c11 1 6 15 20 15" stroke="#ffc04e" stroke-width="2.5" fill="none"/>`,
   Height: `<path fill="#efa45f" d="m6 30 13-5 12 5v9l-12 5-13-6Z"/><path fill="#ffe0ab" d="m6 30 13 5 12-5-12-5Z"/>
   <path fill="#7cb8ac" d="m6 13 13-6 12 6v8l-12 6-13-6Z"/><path fill="#d3f6d6" d="m6 13 13 5 12-5-12-6Z"/>
   <path fill="none" stroke-width="3.1" d="M39 6v33m-5-28 5-6 5 6m-10 23 5 6 5-6"/>`,

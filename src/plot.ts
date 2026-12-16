@@ -8,6 +8,8 @@ export const tools = [
   'Path',
   'Tree',
   'Flowers',
+  'Garden',
+  'Playground',
   'Height',
   'Erase',
   'Orbit',
@@ -21,7 +23,16 @@ export const finishes = [
   { name: 'Honey', roof: '#d7872e', wall: '#fff0ce', trim: '#316364' },
   { name: 'Heather', roof: '#925079', wall: '#ffdbcd', trim: '#6b4361' },
 ]
-export type Cell = { kind: Kind; height: number; style: number }
+export const features = {
+  Garden: ['Rose arch', 'Fountain', 'Bench', 'Vegetable beds'],
+  Playground: ['Slide', 'Swings', 'Seesaw', 'Trampoline'],
+} as const
+type Outdoor = keyof typeof features
+export type Feature = (typeof features)[Outdoor][number]
+export function outdoor(kind: string): kind is Outdoor {
+  return kind === 'Garden' || kind === 'Playground'
+}
+export type Cell = { kind: Kind; height: number; style: number; feature?: Feature }
 export type Plot = Map<string, Cell>
 export type Point = { x: number; z: number }
 export const unit = 3.2,
@@ -41,7 +52,7 @@ export const directions = [
   [0, -1],
   [-1, 0],
 ]
-export function place(plot: Plot, pos: Point, tool: Tool, style: number, rise = 1) {
+export function place(plot: Plot, pos: Point, tool: Tool, style: number, rise = 1, start?: Point) {
   if (tool === 'Orbit') return
   const i = index(pos.x, pos.z),
     old = plot.get(i) ?? null
@@ -52,6 +63,28 @@ export function place(plot: Plot, pos: Point, tool: Tool, style: number, rise = 
   if (tool === 'Height') {
     if (old && (solid(old) || old.kind === 'Gate'))
       plot.set(i, { ...old, height: Math.max(1, Math.min(maxHeight, old.height + rise)) })
+    return
+  }
+  if (outdoor(tool)) {
+    if (solid(old) || road(old)) return
+    const options: readonly Feature[] = features[tool]
+    let variant = 0
+    if (start) {
+      // Lay out a mixed court from the corner the player started on.
+      // Every 2 by 2 patch offers all four features, even if dragged backwards.
+      const dx = Math.abs(pos.x - start.x),
+        dz = Math.abs(pos.z - start.z)
+      variant = (dx % 2) + 2 * (dz % 2) + 2 * Math.floor(dx / 2) + Math.floor(dz / 2)
+    } else if (old?.kind === tool && old.feature) {
+      const recolour = style >= 0 && style !== old.style
+      variant = options.indexOf(old.feature) + (recolour ? 0 : 1)
+    }
+    plot.set(i, {
+      kind: tool,
+      height: 1,
+      style: style >= 0 ? style : old?.kind === tool ? old.style : 0,
+      feature: options[variant % options.length],
+    })
     return
   }
   // Crossing a wall and a path creates a passage in either drawing order.

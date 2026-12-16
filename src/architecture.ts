@@ -1,6 +1,19 @@
+import { parkTile } from './parks'
 import { dice } from './art'
 import type { Batch } from './landscape'
-import { cell, directions, finishes, index, point, road, roofs, storey, unit, type Plot } from './plot'
+import {
+  cell,
+  directions,
+  finishes,
+  index,
+  outdoor,
+  point,
+  road,
+  roofs,
+  storey,
+  unit,
+  type Plot,
+} from './plot'
 
 const ivory = '#fff1cf',
   wood = '#774430',
@@ -277,7 +290,7 @@ export function model(b: Batch, plot: Plot, ground: (x: number, z: number) => nu
     if (road(c))
       pathTile(
         b,
-        near.map((n) => road(n) || n?.kind === 'House' || n?.kind === 'Tower'),
+        near.map((n) => road(n) || (n && outdoor(n.kind)) || n?.kind === 'House' || n?.kind === 'Tower'),
         seed,
       )
     switch (c.kind) {
@@ -300,6 +313,10 @@ export function model(b: Batch, plot: Plot, ground: (x: number, z: number) => nu
             if (link[s === 1 ? 0 : 2]) add('box', stone, 0, h / 2, s * 0.8, 0.82, h, 1.6)
         return
       }
+      case 'Garden':
+      case 'Playground':
+        parkTile(b, c, near)
+        return
       case 'Tree':
         plant(b, seed, 1.27)
         return

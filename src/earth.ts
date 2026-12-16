@@ -24,7 +24,8 @@ import { life, keep } from './life'
 import { flagstones } from './garden'
 import { Batch, landscape } from './landscape'
 import { model } from './architecture'
-import { District, Grid, cell, districts, point, remodel, solid, storey, type Plot } from './plot'
+import { parkSurface } from './parks'
+import { District, Grid, cell, districts, point, remodel, solid, storey, type Cell, type Plot } from './plot'
 
 export type Point = { lat: number; lon: number }
 export type Place = Point & { name: string; area: string }
@@ -251,6 +252,7 @@ export class Earth {
   clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
   private additions = new T.Group()
+  private parkBases = new Map<Cell, number>()
   private originals: House[] = []
   private grids: Grid[] = []
   private buildings: Buildings
@@ -273,7 +275,20 @@ export class Earth {
       ['boards', 'tile', 'gable', 'spire', 'round'].includes(o.name),
     )
     const additions = this.additions.children.filter((o) =>
-      ['boards', 'tile', 'gable', 'spire', 'round', 'box', 'leaf', 'flower', 'rounded'].includes(o.name),
+      [
+        'boards',
+        'tile',
+        'gable',
+        'spire',
+        'round',
+        'box',
+        'leaf',
+        'flower',
+        'rounded',
+        'stone',
+        'tip',
+        'ball',
+      ].includes(o.name),
     )
     const hit = ray.intersectObjects([...parts, ...additions], false)[0]
     const big = this.buildings.pick(ray)
@@ -289,6 +304,7 @@ export class Earth {
   private clearAdditions() {
     for (const mesh of this.additions.children) if (mesh instanceof T.InstancedMesh) mesh.dispose()
     this.additions.clear()
+    this.parkBases.clear()
   }
   private drawAdditions(at: T.Vector2) {
     this.clearAdditions()
@@ -303,7 +319,19 @@ export class Earth {
         nearby,
         (x, z) => {
           const p = grid.world({ x, z })
-          return this.ground(p.x, p.y) ?? 0
+          let base = this.ground(p.x, p.y) ?? 0
+          const tile = cell(nearby, x, z)
+          if (tile?.feature) {
+            // Terrace each tile on sloping ground. Reuse its exact level for
+            // footsteps so the walking surface and the visible mat agree.
+            for (const dx of [-0.5, 0.5])
+              for (const dz of [-0.5, 0.5]) {
+                const edge = grid.world({ x: x + dx, z: z + dz })
+                base = Math.max(base, this.ground(edge.x, edge.y) ?? base)
+              }
+            this.parkBases.set(tile, base)
+          }
+          return base
         },
         'build/' + district.anchor.lat + ',' + district.anchor.lon + '/',
       )
@@ -529,6 +557,22 @@ export class Earth {
     if (floor === undefined || !this.inWater(p, true)) return false
     // A bridge over mapped water still has a walkable deck.
     return floor - (this.ground(p.x, p.y) ?? floor) < 0.35
+  }
+  parkAt(p: T.Vector2) {
+    if (!this.parkBases.size) return
+    for (const grid of this.grids) {
+      if (!grid.district.design.plot.size) continue
+      const pos = grid.local(p)
+      const tile = cell(grid.district.design.plot, pos.x, pos.z)
+      if (!tile?.feature) continue
+      const base = this.parkBases.get(tile)
+      if (base === undefined) continue
+      const center = grid.world(pos)
+      const offset = p.clone().sub(center).rotateAround(new T.Vector2(), grid.district.angle)
+      const surface = parkSurface(tile.feature, offset.x, offset.y)
+      surface.height += base
+      return surface
+    }
   }
   roofAt(p: T.Vector2) {
     const h = this.obstacle(p)

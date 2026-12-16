@@ -796,7 +796,13 @@ export class Rides {
         createElement(foot.swimming ? Waves : modes.Walk),
         foot.swimming ? 'Swim' : 'Walk',
       )
-      get('jumpLabel').textContent = foot.swimming ? 'Dolphin leap' : foot.airborne ? 'Leap' : 'Jump'
+      get('jumpLabel').textContent = foot.spring
+        ? 'Bounce'
+        : foot.swimming
+          ? 'Dolphin leap'
+          : foot.airborne
+            ? 'Leap'
+            : 'Jump'
       get('jump').disabled = foot.action === 'flip'
     }
     return distance

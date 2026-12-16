@@ -25,6 +25,7 @@ import {
   extend,
   finishes,
   original,
+  outdoor,
   place,
   point,
   raise,
@@ -41,6 +42,20 @@ import {
 } from './plot'
 import './creative.css'
 
+// The original numeric shortcuts stay the same when the shelf grows.
+const shortcuts: Partial<Record<string, Tool>> = {
+  Digit1: 'House',
+  Digit2: 'Tower',
+  Digit3: 'Wall',
+  Digit4: 'Path',
+  Digit5: 'Tree',
+  Digit6: 'Flowers',
+  Digit7: 'Height',
+  Digit8: 'Erase',
+  Digit9: 'Orbit',
+  KeyG: 'Garden',
+  KeyP: 'Playground',
+}
 const hints: Record<Tool, string> = {
   House: 'Tap a roof to add a floor · Drag a cottage wider or draw on open land',
   Tower: 'Tap a cottage to add a turret, or place a tower on the ground',
@@ -48,6 +63,8 @@ const hints: Record<Tool, string> = {
   Path: 'Draw up to a house for a door, or through a wall for a gate',
   Tree: 'Drag to plant a grove',
   Flowers: 'Draw a flower bed',
+  Garden: 'Tap for a rose arch · Tap again to swap · Drag for a garden',
+  Playground: 'Tap for a slide · Tap again to swap · Drag for a playground',
   Height: 'Tap to raise one floor, or drag up and down',
   Erase: 'Tap a building to restore it · Drag to clear your additions',
   Orbit: 'Drag to turn · Pinch or scroll to zoom · Two fingers or Shift to pan',
@@ -154,6 +171,8 @@ export class Creative {
       const name = tool === 'House' ? 'Extend' : tool
       const el = button(this.shelf, name, () => this.select(tool))
       el.innerHTML = sign(tool) + name
+      if (tool === 'Height') el.className = 'editStart'
+      if (tool === 'Playground') el.className = 'playTool'
     }
     for (const [i, style] of finishes.entries()) {
       const swatch = button(
@@ -223,7 +242,8 @@ export class Creative {
           if (e.code === 'KeyE') this.yaw += 0.18
           if (e.code === 'Equal') this.scale(1.19)
           if (e.code === 'Minus') this.scale(0.84)
-          if (/^Digit[1-9]$/.test(e.code)) this.select(tools[Number(e.key) - 1] ?? 'House')
+          const shortcut = shortcuts[e.code]
+          if (shortcut) this.select(shortcut)
         }
       },
       opts,
@@ -251,22 +271,26 @@ export class Creative {
     this.hintUntil = 0
     this.back.disabled = !this.district.undo.length
     this.forward.disabled = !this.district.redo.length
-    this.palette.hidden = this.tool !== 'House' && this.tool !== 'Tower'
+    this.palette.hidden = this.tool !== 'House' && this.tool !== 'Tower' && !outdoor(this.tool)
     this.hint.textContent =
       this.tool === 'House' && this.style >= 0
         ? 'Tap a cottage roof to recolour it · Tap the swatch again to grow'
         : hints[this.tool]
     for (const [i, item] of Array.from(this.shelf.children).entries())
       item.setAttribute('aria-pressed', String(tools[i] === this.tool))
-    for (const [i, item] of Array.from(this.palette.children).entries())
+    for (const [i, item] of Array.from(this.palette.children).entries()) {
+      const label = finishes[i].name + ' ' + (outdoor(this.tool) ? this.tool.toLowerCase() : 'roof')
+      item.setAttribute('title', label)
+      item.setAttribute('aria-label', label)
       item.setAttribute('aria-pressed', String(this.style === i))
+    }
     this.marker.visible = false
     game.style.cursor = this.tool === 'Orbit' ? 'grab' : 'crosshair'
   }
   private select(tool: Tool) {
     this.abortStroke()
     this.tool = tool
-    if (tool === 'House') this.style = -1
+    if (tool === 'House' || outdoor(tool)) this.style = -1
     this.sync()
   }
   private remix(reset: boolean) {
@@ -421,7 +445,9 @@ export class Creative {
           change = { ...prior, style: this.style }
         else change = raise(prior, amount)
       } else {
-        this.hint.textContent = 'Choose Extend or Height to edit this building'
+        this.hint.textContent = outdoor(kind)
+          ? 'Choose open land beside this building'
+          : 'Choose Extend or Height to edit this building'
         return
       }
       if (change === original) this.design.changes.delete(house.id)
@@ -459,11 +485,11 @@ export class Creative {
       z: first.z + clamp(Math.round(d.y), -16, 16),
     }
     if (g.moved && g.last.x === next.x && g.last.z === next.z) return
-    const rectangle = kind === 'House'
+    const rectangle = kind === 'House' || outdoor(kind)
     if (rectangle) this.district.design = copyDesign(before)
     const existing = cell(before.plot, first.x, first.z)
     if (
-      rectangle &&
+      kind === 'House' &&
       !g.moved &&
       this.style < 0 &&
       (existing?.kind === 'House' || existing?.kind === 'Tower')
@@ -474,6 +500,8 @@ export class Creative {
       return
     }
     const under = this.grid.local(new T.Vector2(this.player.x, this.player.z))
+    const area = next.x !== first.x || next.z !== first.z
+    let placed = 0
     for (const pos of stroke(rectangle ? first : g.last, next, rectangle)) {
       const p = this.grid.world(pos)
       if (kind !== 'Erase') {
@@ -483,9 +511,24 @@ export class Creative {
           continue
       }
       const old = cell(before.plot, pos.x, pos.z)
+      if (outdoor(kind)) {
+        place(this.design.plot, pos, kind, this.style, 1, area ? first : undefined)
+        if (cell(this.design.plot, pos.x, pos.z)?.kind === kind) placed++
+        continue
+      }
       place(this.design.plot, pos, kind, this.style >= 0 ? this.style : (g.wing?.style ?? 0))
       if (rectangle && g.wing && old?.kind !== 'House')
         place(this.design.plot, pos, 'Height', 0, g.wing.height - 1)
+    }
+    if (outdoor(kind)) {
+      const feature = cell(this.design.plot, first.x, first.z)?.feature
+      this.hint.textContent = !placed
+        ? 'Choose open land away from buildings and paths'
+        : area
+          ? kind + ' · ' + placed + (placed === 1 ? ' tile' : ' tiles')
+          : feature === 'Trampoline'
+            ? 'Trampoline · Jump on the mat for extra height'
+            : feature + ' · Tap again to swap'
     }
     this.dirty = true
     g.last = next
@@ -580,7 +623,7 @@ export class Creative {
     if (g.house && !g.moved) this.draw(g, g.start)
     const feedback = this.hint.textContent
     this.commit(g.before)
-    if (g.house) {
+    if (g.house || outdoor(g.kind)) {
       this.hint.textContent = feedback
       this.hintUntil = performance.now() + 1850
     }
