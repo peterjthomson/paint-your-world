@@ -2,16 +2,53 @@ import { createElement, Download, Link, Play, Share2, X, Gamepad2 } from 'lucide
 import './style.css'
 import './clips.css'
 
-const clips = [
-  { id: 'trailer', title: 'Full trailer', description: 'All six adventures in one film' },
-  { id: 'sky', title: 'Take to the skies', description: 'Roll over Devonport with Cheetah' },
-  { id: 'dive', title: 'Dive into the reef', description: 'Skydive into the sea with Penguin' },
-  { id: 'drive', title: 'Switch your ride', description: 'Race from street to sea with Tiger' },
-  { id: 'build', title: 'Build a castle', description: 'Turn a cottage into a castle with Fox' },
-  { id: 'garden', title: 'Grow a garden', description: 'Plant a flower arch with Cat and a puppy' },
-  { id: 'world', title: 'Explore the world', description: 'Fly from Auckland to Everest with Lemur' },
+type Clip = { id: string; title: string; description: string; seconds: number }
+const clips: Clip[] = [
+  { seconds: 57.6, id: 'trailer', title: 'Full trailer', description: 'All six adventures in one film' },
+  { seconds: 9.6, id: 'sky', title: 'Take to the skies', description: 'Roll over Devonport with Cheetah' },
+  { seconds: 9.6, id: 'dive', title: 'Dive into the reef', description: 'Skydive into the sea with Penguin' },
+  { seconds: 9.6, id: 'drive', title: 'Switch your ride', description: 'Race from street to sea with Tiger' },
+  {
+    seconds: 9.6,
+    id: 'build',
+    title: 'Build a castle',
+    description: 'Turn a cottage into a castle with Fox',
+  },
+  {
+    seconds: 9.6,
+    id: 'garden',
+    title: 'Grow a garden',
+    description: 'Plant a flower arch with Cat and a puppy',
+  },
+  {
+    seconds: 9.6,
+    id: 'world',
+    title: 'Explore the world',
+    description: 'Fly from Auckland to Everest with Lemur',
+  },
 ]
-type Clip = (typeof clips)[number]
+const stories: Clip[] = [
+  {
+    id: 'voice',
+    seconds: 14.4,
+    title: 'I made a game',
+    description: 'How talking helped Isabelle build her world',
+  },
+  {
+    id: 'helpers',
+    seconds: 14.4,
+    title: 'My two AI helpers',
+    description: 'Tiger and Bear explain who did what',
+  },
+  { id: 'puppy', seconds: 16.8, title: 'How to adopt a puppy', description: 'Two ways to make a new friend' },
+  {
+    id: 'wings',
+    seconds: 14.4,
+    title: 'From garden to sky',
+    description: 'Plant a garden, then fly over the rooftops',
+  },
+  { id: 'tour', seconds: 24, title: 'Explore with me', description: 'A trip from the reef to Everest' },
+]
 const element = <T extends HTMLElement = HTMLButtonElement>(id: string) => document.getElementById(id) as T
 const cinema = element<HTMLDialogElement>('cinema')
 const film = cinema.querySelector('video')!
@@ -25,8 +62,14 @@ const message = element<HTMLDivElement>('clipMessage')
 const fallback = element<HTMLInputElement>('clipLink')
 const gameTitle = document.title
 const requested = new URLSearchParams(location.search).get('clip')
-const shared = clips.find((clip) => clip.id === requested)
-const lengthLabel = (clip: Clip) => (clip.id === 'trailer' ? '0:58' : '0:10')
+const shared = [...clips, ...stories].find((clip) => clip.id === requested)
+function lengthLabel(clip: Clip) {
+  const seconds = Math.round(clip.seconds)
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+}
+
+const mediaPath = (clip: Clip) => (stories.includes(clip) ? '/stories/' : '/clips/') + clip.id
+let collection: Clip[]
 let current: Clip
 let pending: AbortController | undefined
 let file: File | undefined
@@ -56,24 +99,32 @@ function show(clip: Clip, autoplay = false) {
   fallback.value = new URL('?clip=' + clip.id, location.href).href
   film.controls = false
   play.hidden = false
-  film.poster = '/clips/' + clip.id + '.jpg'
-  film.src = download.href = '/clips/' + clip.id + '.mp4'
+  const path = mediaPath(clip)
+  film.poster = path + '.jpg'
+  film.src = download.href = path + '.mp4'
   download.download = 'create-and-explore-' + clip.id + '.mp4'
   film.setAttribute('aria-label', clip.description)
   element('clipInfo').textContent = clip.title + ' · ' + lengthLabel(clip)
   const choice = playlist.querySelectorAll('button')
-  const selected = choice[clips.indexOf(clip)]
+  const selected = choice[collection.indexOf(clip)]
   for (const button of choice) button.setAttribute('aria-pressed', String(button === selected))
   selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   if (autoplay) play.click()
 }
 
 function open(clip: Clip) {
-  if (!playlist.childElementCount) {
-    for (const item of clips) {
+  const story = stories.includes(clip)
+  const items = story ? stories : clips
+  if (collection !== items) {
+    collection = items
+    cinema.classList.toggle('stories', story)
+    element('cinemaTitle').textContent = story ? 'Creator Stories' : 'Game clips'
+    element('storyByline').hidden = !story
+    playlist.replaceChildren()
+    for (const item of collection) {
       const button = document.createElement('button')
       const cover = new Image()
-      cover.src = '/clips/' + item.id + '.jpg'
+      cover.src = mediaPath(item) + '.jpg'
       cover.alt = ''
       const label = document.createElement('span')
       label.textContent = item.title
@@ -169,6 +220,7 @@ cinema.onclose = () => {
   if (!gameLoaded) loadGame()
 }
 element('openClips').onclick = () => open(clips[0])
+element('openStories').onclick = () => open(stories[0])
 // Watching a link on a phone doesn't require WebGL, terrain or a game save.
 if (shared) open(shared)
 else loadGame()

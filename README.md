@@ -1,8 +1,18 @@
-# Create & Explore by Fox V3.9
+# Create & Explore by Fox V3.10
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
 
 **[Play in your browser](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/)** · **[Watch the 58-second trailer](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=trailer)** · [Download the MP4](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/clips/trailer.mp4)
+
+## Creator Stories
+
+Open **Settings → Creator Stories** to hear Isabelle tell the story of making the game. The five captioned films mix character animation with gameplay. Each square MP4 is 1080 × 1080 and runs for 14–24 seconds.
+
+- [I made a game](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=voice)
+- [My two AI helpers](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=helpers)
+- [How to adopt a puppy](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=puppy)
+- [From garden to sky](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=wings)
+- [Explore with me](https://create-and-explore-by-fox.icehouse-ven-1914.chatgpt.site/?clip=tour)
 
 ## Watch and share
 

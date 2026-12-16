@@ -391,7 +391,7 @@ h2 {
 #settings h2 {
   margin: 0 0 22px 4px;
 }
-#settings :is(#sound, #help, #openClips) {
+#settings > button:not(.close) {
   justify-content: flex-start;
   background: #f3eddf;
   gap: 13px;
@@ -403,11 +403,10 @@ h2 {
 #settings button > svg:first-child {
   color: #187970;
 }
-#settings :is(#sound, #help, #openClips):hover {
+#settings > button:not(.close):hover {
   background: #e8e2d4;
 }
-#help svg:last-child,
-#openClips svg:last-child,
+#settings > button[aria-haspopup] svg:last-child,
 #soundState {
   margin-left: auto;
 }

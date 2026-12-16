@@ -71,3 +71,48 @@ test('a shared link plays before the game loads and switches clips on a phone', 
   await page.locator('#settingsButton').click()
   await expect(page.locator('#openClips')).toBeVisible()
 })
+
+test('Creator Stories is a separate square playlist and switches back to game clips', async ({ page }) => {
+  await page.route('https://**/*', (route) => route.abort())
+  const media = []
+  page.on('request', (request) => {
+    if (request.url().includes('/stories/')) media.push(request.url())
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  expect(media).toEqual([])
+  await page.getByRole('button', { name: 'Creator Stories' }).click()
+  await expect(page.getByRole('heading', { name: 'Creator Stories' })).toBeVisible()
+  await expect(page.locator('#playlist button')).toHaveCount(5)
+  for (const id of ['voice', 'helpers', 'puppy', 'wings', 'tour']) {
+    await page
+      .locator('#playlist button')
+      .filter({ has: page.locator('img[src="/stories/' + id + '.jpg"]') })
+      .click()
+    await expect(page).toHaveURL(new RegExp('clip=' + id + '$'))
+    await expect(page.locator('#downloadClip')).toHaveAttribute('href', '/stories/' + id + '.mp4')
+    const video = page.locator('#screen video')
+    await expect(video).toHaveJSProperty('videoWidth', 1080)
+    await expect(video).toHaveJSProperty('videoHeight', 1080)
+    await expect.poll(() => video.evaluate((v) => v.currentTime)).toBeGreaterThan(0)
+  }
+  await page.getByRole('button', { name: 'Close clips' }).click()
+  await page.locator('#openClips').click()
+  await expect(page.locator('#playlist button')).toHaveCount(7)
+  await expect(page.locator('#screen video')).toHaveAttribute('src', '/clips/trailer.mp4')
+  await expect(page.locator('#storyByline')).toBeHidden()
+})
+
+test('a story link opens the selected film with square framing on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/?clip=puppy')
+  await expect(page.locator('#playlist [aria-pressed="true"]')).toHaveAccessibleName('How to adopt a puppy')
+  await expect(page.locator('#clipActions')).toBeInViewport({ ratio: 1 })
+  const screen = await page.locator('#screen').boundingBox()
+  expect(screen.width).toBeCloseTo(screen.height)
+  await expect(page.locator('#screen video')).toHaveAttribute('src', '/stories/puppy.mp4')
+  const download = page.waitForEvent('download')
+  await page.locator('#downloadClip').click()
+  const f = await download
+  expect(statSync(await f.path()).size).toBe(statSync('public/stories/puppy.mp4').size)
+})

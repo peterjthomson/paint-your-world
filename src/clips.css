@@ -287,3 +287,79 @@ body.starting:not(:has(#cinema[open]))::after {
     display: none;
   }
 }
+
+/* Creator Stories are square. Keep the film uncropped when the playlist moves below it. */
+#cinema.stories #screen {
+  aspect-ratio: 1;
+  height: min(78dvh, 700px, 95vw - 451px);
+}
+#cinema.stories #startClip {
+  padding-bottom: 10%;
+}
+#storyByline {
+  color: #546964;
+  font-size: 15px;
+  line-height: 1.25;
+  margin: -4px 0 16px 2px;
+}
+@media (min-width: 721px) and (max-width: 915px), (max-height: 500px) and (min-width: 591px) {
+  #cinema.stories #cinemaTitle {
+    font-size: 20px;
+  }
+  #cinema.stories .cinemaTop {
+    gap: 6px;
+  }
+  #cinema.stories #leaveClips {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  #cinema.stories #playlist small {
+    display: none;
+  }
+  #cinema.stories #playlist img {
+    width: 42px;
+  }
+  #cinema.stories #clipActions > * {
+    font-size: 13px;
+    gap: 3px;
+  }
+}
+@media (min-width: 721px) and (max-width: 915px) {
+  #cinema.stories #reels {
+    width: 336px;
+  }
+  #cinema.stories #screen {
+    height: min(83dvh, 95vw - 390px);
+  }
+}
+@media (max-height: 500px) and (min-width: 591px) {
+  #cinema.stories #screen {
+    height: min(85dvh, 41vw - 50px);
+  }
+  #storyByline {
+    display: none;
+  }
+}
+@media (max-width: 720px) and (min-height: 501px), (max-width: 590px) {
+  #cinema.stories #screen {
+    height: clamp(215px, 95dvh - 277px, min(440px, 96vw - 30px));
+  }
+  #cinema.stories #cinemaTitle {
+    font-size: clamp(16px, 5vw, 21px);
+  }
+  #cinema.stories #playlist img {
+    height: auto;
+  }
+  #cinema.stories .cinemaTop {
+    gap: 5px;
+  }
+  #cinema.stories #leaveClips {
+    gap: 4px;
+  }
+  #storyByline {
+    order: -1;
+    text-align: center;
+    font-size: 13px;
+    margin: 0 0 4px;
+  }
+}
