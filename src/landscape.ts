@@ -299,7 +299,10 @@ export class Batch {
       mesh.userData.owners = list.map((p) => p.owner)
       mesh.userData.colours = list.flatMap((p, i) => (p.role ? [[i, p.role]] : []))
       mesh.name = kind
-      mesh.castShadow = mesh.receiveShadow = true
+      // Leaf cores already cast the tree silhouette. Keep fine ribbons
+      // in the colour pass without sending each blade through the sun pass.
+      mesh.receiveShadow = true
+      mesh.castShadow = kind !== 'crown' && kind !== 'blades' && kind !== 'flower'
       list.forEach((part, i) => {
         this.trees.get(part.owner)?.parts.push({ mesh, index: i, matrix: part.matrix })
         mesh.setMatrixAt(i, part.matrix)

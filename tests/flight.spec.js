@@ -89,6 +89,7 @@ test('spin the globe, pick a place, save a street and return after reload', asyn
   await expect(page.locator('#destination')).toContainText('174.8051')
   await page.locator('#go').click()
   await expect(page.locator('#name')).toHaveText('Map pin')
+  await expect(page.locator('#readout')).toContainText('155 m')
   const place = await page.evaluate(() => JSON.parse(localStorage.getItem('fox-v1:location')).place)
   expect(place.lon).toBeCloseTo(174.8051, 4)
 })
@@ -156,6 +157,9 @@ test('street views and different trail patterns', async ({ page }, testInfo) => 
   await page.locator('#home').click()
   await page.locator('#go').click()
   await expect(page.locator('#name')).toHaveText('Devonport')
+  await expect(page.locator('#readout')).toContainText('155 m')
+  await page.keyboard.press('Digit1')
+  await expect(page.locator('body')).not.toHaveAttribute('data-transfer', 'skydive', { timeout: 12000 })
   for (const [ride, id] of Object.entries({ Car: 8, Bike: 10, Scooter: 11, Boat: 12 })) {
     await page.locator('#toggleRide').click()
     await page.getByTitle(ride, { exact: true }).click()
@@ -183,8 +187,8 @@ test('fly across a terrain boundary from Takarunga and resume there', async ({ p
   await expect(page.locator('#name')).toContainText('Takarunga')
   const position = () => page.evaluate(() => JSON.parse(localStorage.getItem('fox-v1:location')).place)
   const before = await position()
-  await page.keyboard.press('Digit7')
-  await page.keyboard.press('c')
+  await expect(page.locator('#cruise')).toHaveText('Paint run')
+  await expect(page.locator('body')).not.toHaveAttribute('data-transfer', /.+/)
   await expect(page.locator('#readout')).toContainText('155 m', { timeout: 12000 })
   // The summit is just north of the bundled z14 boundary. Fly south
   // across it and past the 38 m neighbourhood streaming threshold.

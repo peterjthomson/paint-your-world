@@ -63,9 +63,9 @@ input:focus-visible {
 button img {
   pointer-events: none;
 }
-svg {
-  width: 24px;
-  height: 24px;
+/* Lucide supplies its own icon dimensions. Leaflet sizes a full map SVG
+   dynamically, including the selected destination marker. */
+svg:where([stroke='currentColor']) {
   stroke-width: 2.5;
 }
 [hidden] {
@@ -391,6 +391,7 @@ h2 {
 #settings h2 {
   margin: 0 0 22px 4px;
 }
+.forecast,
 #settings > button:not(.close) {
   justify-content: flex-start;
   background: #f3eddf;
@@ -400,6 +401,25 @@ h2 {
   padding: 14px 16px;
   margin-top: 9px;
 }
+.forecast {
+  display: flex;
+  align-items: center;
+  border-radius: 18px;
+  padding-block: 9px;
+}
+#weather {
+  margin-left: auto;
+  min-width: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 12px;
+  background: #fffdf7;
+  font: inherit;
+  font-size: 16px;
+  color: #14655f;
+  cursor: pointer;
+}
+.forecast svg,
 #settings button > svg:first-child {
   color: #187970;
 }
@@ -472,14 +492,32 @@ input {
   user-select: text;
 }
 #map {
+  isolation: isolate;
   height: clamp(200px, 40vh, 370px);
   background: #bcdecc;
   border-radius: 17px;
   cursor: grab;
   margin: 12px 0;
 }
-#results {
-  max-height: 150px;
+#placeSearch {
+  position: relative;
+  z-index: 1;
+}
+#results > div {
+  padding: 8px 10px;
+  color: #4d6666;
+  font-size: 14px;
+}
+#results:not(:empty) {
+  position: absolute;
+  inset: calc(100% + 9px) 0 auto;
+  padding: 6px;
+  background: #fffdf6;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  max-height: min(220px, 32dvh);
+  overscroll-behavior: contain;
   overflow: auto;
 }
 #results button {
@@ -494,8 +532,11 @@ input {
   display: block;
   color: #71827f;
 }
-#results button:hover {
+#results button:hover,
+#results button:focus-visible {
   background: #e8f1ec;
+  outline-offset: -3px;
+  transform: none;
 }
 #saved,
 #places {
@@ -525,12 +566,12 @@ input {
 #destination {
   justify-content: space-between;
   gap: 10px;
-  margin-top: 15px;
+  margin: 12px 0;
 }
 #destination span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 #touch {
   display: none;
@@ -678,10 +719,6 @@ input {
   border-radius: 50%;
   border: 3px solid white;
   box-shadow: 0 3px 7px #324c5c66;
-}
-#results:not(:empty) {
-  margin-top: 8px;
-  font-size: 14px;
 }
 #transport {
   position: absolute;
@@ -1033,9 +1070,6 @@ body:has(#toggleRide[aria-expanded='true']) :is(#lifeDock, #jump, #handling, #re
 }
 #bookmark {
   padding: 10px;
-}
-#destination span {
-  flex: 1;
 }
 #favourites {
   overflow-x: auto;

@@ -4,18 +4,7 @@ import { get } from './controls'
 import { harbour, home, type Place } from './earth'
 import { makeGlobe } from './globe'
 import { read, save } from './storage'
-
-type Result = {
-  geometry: { coordinates: [number, number] }
-  properties: {
-    name?: string
-    city?: string
-    street?: string
-    housenumber?: string
-    state?: string
-    country?: string
-  }
-}
+import { findPlaces, suggestions, validPoint } from './search'
 
 const village: Place = { name: 'Village shops', area: 'Devonport, Auckland', lat: -36.83053, lon: 174.79769 }
 const summit: Place = {
@@ -30,7 +19,6 @@ const station: Place = {
   name: 'Wellington Railway Station',
   area: 'Wellington, New Zealand',
 }
-const geocoder = import.meta.env.VITE_PHOTON_URL || 'https://photon.komoot.io/api/'
 const tiles = import.meta.env.VITE_MAP_TILES || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const atlas = get<HTMLDialogElement>('atlas')
 const input = get<HTMLInputElement>('search-place')
@@ -45,10 +33,7 @@ const recent = read<Place[]>('recent', [])
 const icon = L.icon({ iconUrl: '/fox.svg', iconSize: [44, 44], iconAnchor: [22, 22], className: 'fox-pin' })
 const coords = ({ lat, lon }: Place): L.LatLngTuple => [lat, lon]
 
-export function setupMap(
-  current: () => Place,
-  travel: (p: Place, saved?: boolean, rail?: boolean) => Promise<void>,
-) {
+export function setupMap(current: () => Place, travel: (p: Place) => Promise<void>) {
   let map: L.Map
   let marker: L.Marker
   let destination: Place | undefined
@@ -93,8 +78,18 @@ export function setupMap(
     refreshStars()
     if (!get('world').hidden) showGlobe(true)
   }
-  get('globeTab').onclick = () => showGlobe(true)
-  get('mapTab').onclick = () => showGlobe(false)
+  function focusSearch() {
+    // Keep the on-screen keyboard closed until a touch player taps the field.
+    if (matchMedia('(pointer:fine)').matches) input.focus({ preventScroll: true })
+  }
+  get('globeTab').onclick = () => {
+    showGlobe(true)
+    focusSearch()
+  }
+  get('mapTab').onclick = () => {
+    showGlobe(false)
+    focusSearch()
+  }
   function show() {
     input.value = ''
     results.replaceChildren()
@@ -113,8 +108,8 @@ export function setupMap(
       button.onclick = () => select(place)
       get('places').append(button)
     }
-    if (matchMedia('(pointer:fine)').matches) input.focus({ preventScroll: true })
-    else get('globeTab').focus()
+    get('globeTab').focus()
+    focusSearch()
   }
   function setupStreets() {
     map = L.map('map', {
@@ -145,12 +140,16 @@ export function setupMap(
     })
   }
   function select(place: Place, pan = true, zoom = 16) {
-    if (Math.abs(place.lat) > 85 || Math.abs(place.lon) > 180) return
+    if (!validPoint(place.lat, place.lon)) return
     request?.abort()
     destination = place
     showGlobe(false)
     refreshStars()
-    chosen.textContent = place === station ? 'Ride the train in Wellington' : place.name + ' · ' + place.area
+    chosen.textContent = place.name + ' · ' + place.area
+    input.blur()
+    // The destination row owns the selection. Leave the field ready for
+    // another query, even after tapping a pin or switching back to the globe.
+    input.value = ''
     go.disabled = false
     results.replaceChildren()
     pin?.remove()
@@ -172,57 +171,103 @@ export function setupMap(
     b.onclick = () => select(place)
     results.append(b)
   }
-  form.onsubmit = async (e) => {
-    e.preventDefault()
-    const q = input.value.trim()
+  function clearSelection() {
     request?.abort()
     results.replaceChildren()
+    if (!destination) return
+    destination = undefined
+    go.disabled = true
+    pin?.remove()
+    chosen.textContent = 'Pick a place on the map'
+    refreshStars()
+  }
+  function local(q: string) {
+    return suggestions(q, [...favourites, home, harbour, summit, village, station, ...recent])
+  }
+  function showMatches(places: Place[]) {
+    const shown: Place[] = []
+    const focused = results.contains(document.activeElement) ? document.activeElement?.textContent : null
+    results.replaceChildren()
+    for (const p of places) {
+      if (shown.some((other) => same(p, other) || (p.name === other.name && p.area === other.area))) continue
+      shown.push(p)
+      result(p)
+      if (shown.length === 6) break
+    }
+    // An online response can arrive while the player is navigating local hits.
+    if (focused) {
+      const hit = Array.from(results.querySelectorAll('button')).find((b) => b.textContent === focused)
+      ;(hit ?? input).focus()
+    }
+  }
+  function message(text: string) {
+    const status = document.createElement('div')
+    status.textContent = text
+    results.append(status)
+    return status
+  }
+  input.oninput = () => {
+    clearSelection()
+    const q = input.value.trim()
+    if (q.length < 2) return
+    showMatches(local(q))
+    if (!results.childElementCount) message('Press Search to look up an address or place.')
+  }
+  // Use native buttons so Enter and Space activate the same pin as a tap.
+  get('placeSearch').onkeydown = (e) => {
+    if (e.isComposing || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return
+    const hits = Array.from(results.querySelectorAll('button'))
+    if (!hits.length) return
+    e.preventDefault()
+    const index = hits.findIndex((b) => b === e.target)
+    const next = e.key === 'ArrowDown' ? index + 1 : index < 0 ? hits.length - 1 : index - 1
+    ;(hits[next] ?? input).focus()
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    clearSelection()
+    const q = input.value.trim()
     if (!q) return
     const pair = q.split(',').map((n) => n.trim())
     if (pair.length === 2 && pair.every((n) => n !== '' && Number.isFinite(Number(n)))) {
       const [lat, lon] = pair.map(Number)
-      if (Math.abs(lat) <= 85 && Math.abs(lon) <= 180) select({ lat, lon, name: 'Map pin', area: q })
-      else results.textContent = 'Use latitude between −85 and 85 and longitude between −180 and 180.'
+      if (validPoint(lat, lon)) select({ lat, lon, name: 'Map pin', area: q })
+      else message('Use latitude between −85 and 85 and longitude between −180 and 180.')
       return
     }
-    const match = [home, ...favourites, ...recent].find((p) => p.name.toLowerCase() === q.toLowerCase())
-    if (match) result(match)
-    if (match === home) return
-    const requestNow = new AbortController()
-    request = requestNow
-    const status = document.createElement('div')
-    status.textContent = 'Searching…'
-    results.append(status)
-    try {
-      const url = new URL(geocoder, location.href)
-      url.search = new URLSearchParams({ q, limit: '5', lang: 'en' }).toString()
-      const response = await fetch(url, {
-        signal: AbortSignal.any([request.signal, AbortSignal.timeout(10500)]),
-      })
-      if (!response.ok) throw Error()
-      const data: { features: Result[] } = await response.json()
-      if (requestNow.signal.aborted) return
-      status.remove()
-      for (const { geometry, properties: p } of data.features) {
-        const [lon, lat] = geometry.coordinates
-        if (Math.abs(lat) > 85 || Math.abs(lon) > 180) continue
-        const name = p.name || [p.housenumber, p.street].filter(Boolean).join(' ') || q
-        const area = [...new Set([p.city, p.state, p.country])]
-          .filter((text) => text && text !== name)
-          .join(', ')
-        result({ lat, lon, name, area: area || 'Earth' })
+    if (matchMedia('(pointer:coarse)').matches) input.blur()
+    else focusSearch()
+    const matches = local(q)
+    showMatches(matches)
+    const pending = new AbortController()
+    request = pending
+    const status = message('Searching…')
+    // A separate timeout keeps search usable on older mobile browsers.
+    const timeout = window.setTimeout(() => {
+      if (!pending.signal.aborted) {
+        pending.abort()
+        unavailable()
       }
-      if (!results.childElementCount) results.textContent = 'No luck. Try a nearby town or tap the map.'
+    }, 6500)
+    function unavailable() {
+      if (matches.length) status.remove()
+      else status.textContent = 'Online search is unavailable. Try a city, coordinates or the map.'
+    }
+    try {
+      const online = await findPlaces(q, pending.signal)
+      if (pending.signal.aborted) return
+      const exact = matches.filter((p) => p.name.toLowerCase() === q.toLowerCase())
+      showMatches([...exact, ...online, ...matches])
+      if (!results.childElementCount) message('No matches. Try a nearby town or tap the map.')
     } catch {
-      if (!requestNow.signal.aborted)
-        status.textContent = 'Search is unavailable. Pick a spot on the map instead.'
+      if (!pending.signal.aborted) unavailable()
+    } finally {
+      clearTimeout(timeout)
     }
   }
-  input.oninput = () => {
-    request?.abort()
-    results.replaceChildren()
+  atlas.onclose = () => {
+    if (!atlas.open) request?.abort()
   }
-  atlas.onclose = () => request?.abort()
   get('here').onclick = () => {
     select(current())
     pin?.remove()
@@ -234,13 +279,6 @@ export function setupMap(
   get('summit').onclick = () => select(summit)
   go.onclick = () => {
     if (!destination) return
-    const exact =
-      destination === home ||
-      destination === harbour ||
-      destination === summit ||
-      destination === station ||
-      recent.includes(destination) ||
-      favourites.includes(destination)
     const previous = current()
     recent.unshift(previous)
     const unique = recent
@@ -252,7 +290,7 @@ export function setupMap(
     recent.splice(0, recent.length, ...unique)
     save('recent', recent)
     atlas.close()
-    void travel(destination, exact, destination === station)
+    void travel(destination)
   }
   get('place').onclick = get('minimap').onclick = show
   show()

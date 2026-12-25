@@ -63,6 +63,51 @@ test('short moves stay in frame on phones and leave the idle view alone', () => 
   expect(yaw).toBe(0.8)
 })
 
+test('a downhill view clears the hill at every zoom and eases back on level ground', () => {
+  const camera = new FollowCamera()
+  const player = new Vector3(0, 45, 0)
+  const focus = player.clone().setY(46.86)
+  const hill = { ground: (x) => 45 + 0.65 * x }
+  const flat = { ground: () => 45 }
+  for (const zoom of [3.8, 6.5, 17]) {
+    camera.reset(player)
+    const pitch = zoom === 17 ? -0.075 : 0.17
+    const wanted = focus.clone().add(new Vector3(Math.cos(pitch), Math.sin(pitch), 0).multiplyScalar(zoom))
+    const eye = wanted.clone()
+    camera.clearTerrain(hill, player, focus.y, eye, 0)
+    expect(eye.y - hill.ground(eye.x)).toBeGreaterThanOrEqual(0.5)
+    expect(eye.distanceTo(focus)).toBeCloseTo(zoom)
+    const raised = eye.y
+    camera.clearTerrain(flat, player, focus.y, eye.copy(wanted), 1 / 60)
+    expect(eye.y).toBeLessThan(raised)
+    expect(eye.y).toBeGreaterThan(wanted.y)
+    for (let i = 0; i < 90; i++) camera.clearTerrain(flat, player, focus.y, eye.copy(wanted), 1 / 60)
+    expect(eye.toArray()).toEqual(wanted.toArray())
+  }
+})
+
+test('a ridge between the lens and an off-centre player stays below the sightline', () => {
+  const camera = new FollowCamera()
+  const player = new Vector3()
+  camera.reset(player)
+  camera.update(1 / 60, 0, walk)
+  player.x = 3
+  const focus = camera.focus(player, 10, 1.6, 0).setY(1.86)
+  const eye = focus.clone().add(new Vector3(0, 1, 10))
+  // A clear lens and a clear view to the old anchor can still hide the player.
+  const ridge = { ground: (x, z) => Math.max(0, 3 - 2 * Math.hypot(x - 1.5, z - 5)) }
+  camera.clearTerrain(ridge, player, focus.y, eye, 1 / 60)
+  const head = player.clone().setY(focus.y)
+  for (let i = 1; i <= 50; i++) {
+    const p = head.clone().lerp(eye, i / 50)
+    expect(p.y).toBeGreaterThan(ridge.ground(p.x, p.z) + 0.5)
+  }
+  camera.reset(player)
+  const clear = new Vector3(3, 2, -6)
+  camera.clearTerrain({ ground: () => undefined }, player, focus.y, clear, 0)
+  expect(clear.toArray()).toEqual([3, 2, -6])
+})
+
 test('a vehicle takes the short way round, yields to a held look and waits again after release', () => {
   const camera = new FollowCamera()
   const ride = { ...walk, walking: false, heading: -3 }

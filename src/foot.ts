@@ -47,6 +47,7 @@ export class Foot {
     input: T.Vector2,
     facing: number,
     dt: number,
+    updraft = 0,
   ) {
     this.splash = 0
     this.impact = Math.max(0, this.impact - dt * 4)
@@ -63,6 +64,9 @@ export class Foot {
       this.jumps = !this.airborne || this.grace > 0 ? 1 : 2
       this.grace = 0
       this.vertical = this.jumps === 2 ? 18.6 : wet ? 12.25 : park?.spring && !this.airborne ? 26.5 : 15.5
+      // A jump inside the funnel catches a thermal. Keep ordinary gravity
+      // and a bounded impulse so there is always a safe landing.
+      this.vertical += updraft * 9
       this.airborne = true
       this.spin = this.jumps === 2 || wet ? 0.74 : 0
       this.impact = 0

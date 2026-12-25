@@ -7,6 +7,7 @@ import { life } from './life'
 import { navigate } from './navigation'
 import { Reef } from './reef'
 import { sky } from './sky'
+import { Weather, skies, type Sky } from './weather'
 import { glow } from './landscape'
 import { FollowCamera } from './follow'
 import { controls, game, get, manualLook, movement, settings, tell, view } from './controls'
@@ -40,7 +41,18 @@ sun.shadow.bias = -0.00025
 sun.shadow.radius = 4.5
 const ambient = new T.HemisphereLight()
 scene.add(sun, sun.target, ambient)
-const daylight = sky(scene, sun, ambient, mist)
+const weather = new Weather()
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const forecast = get<HTMLSelectElement>('weather')
+for (const sky of skies) forecast.add(new Option(sky, sky))
+const savedSky = read<Sky>('weather', 'Changing')
+let skyMode: Sky = skies.includes(savedSky) ? savedSky : 'Changing'
+forecast.value = skyMode
+forecast.onchange = () => {
+  skyMode = skies[forecast.selectedIndex]
+  save('weather', skyMode)
+}
+const daylight = sky(scene, sun, ambient, mist, weather)
 const player = avatar()
 scene.add(player.body)
 
@@ -51,7 +63,7 @@ const rides = new Rides(
   player.rider,
   paint,
   scene,
-  (mode, flight) => void travel(harbour, true, false, undefined, mode, flight),
+  (mode, flight) => void travel(harbour, { arrival: mode, flight }),
 )
 let earth: Earth,
   loading = false
@@ -88,7 +100,7 @@ const cottage = () => earth.houses.find((h) => h.id === life.homeId)
 get('myHome').onclick = async () => {
   if (loading || !earth) return
   if (!cottage() || earth.project(home).distanceTo(new T.Vector2(position.x, position.z)) > 34)
-    await travel(home, true)
+    await travel(home)
   const h = cottage()
   if (!h) {
     tell('Could not reach your cottage. Try again.')
@@ -143,19 +155,17 @@ document.addEventListener('visibilitychange', () => {
 get('minimap').onclick = get('place').onclick = async () => {
   try {
     const { setupMap } = await import('./atlas')
-    setupMap(current, travel)
+    setupMap(current, (place) => travel(place, { arrival: 'Plane' }))
   } catch {
     tell('The map could not open. Try again.')
   }
 }
-async function travel(
-  place: Place,
-  saved = false,
-  rail = false,
-  restoredView?: typeof view,
-  watercraft: 'Jet Ski' | 'Submarine' = 'Jet Ski',
-  flight?: Flight,
-) {
+type Trip =
+  | { arrival: 'Walk'; view?: typeof view }
+  | { arrival: 'Plane' }
+  | { arrival: 'Jet Ski' | 'Submarine'; flight?: Flight }
+
+async function travel(place: Place, trip: Trip = { arrival: 'Walk' }) {
   if (loading) return
   get('place').disabled = get('minimap').disabled = true
   loading = true
@@ -169,31 +179,33 @@ async function travel(
     loading = false
     tell('Could not reach that place. Try again soon.')
     get('place').disabled = get('minimap').disabled = false
-    if (!earth && place !== home) await travel(home, true)
+    if (!earth && place !== home) await travel(home)
     return
   }
   earth?.dispose()
   earth = next
   scene.add(earth.group, earth.horizon.group, earth.neighbours.mesh)
-  const p = earth.spawn(saved)
+  // An aircraft can start directly above the pin, even over a roof.
+  const pin = earth.project(place)
+  const p = trip.arrival === 'Plane' ? pin : earth.landing(pin)
   position.set(p.x, earth.floor(p.x, p.y) ?? 0, p.y)
   paint.bind(earth)
-  rides.bind(earth)
   player.body.rotation.y = 0.09
   view.yaw = 0.25
   view.pitch = 0.17
   view.distance = 6.5
-  if (restoredView) {
-    Object.assign(view, restoredView)
+  rides.bind(earth, trip.arrival === 'Plane' ? 'Plane' : 'Walk')
+  if (trip.arrival === 'Walk' && trip.view) {
+    Object.assign(view, trip.view)
     player.body.rotation.y = view.yaw - 0.17
   }
+  weather.reset(position, position.y - rides.altitude, view.yaw)
   get('name').textContent = place.name
   get('area').textContent = place.area
   tell('')
-  if (rail) rides.choose('Train')
-  if (place === harbour) {
+  if (trip.arrival === 'Jet Ski' || trip.arrival === 'Submarine') {
     view.yaw = 2.16
-    if (earth.inWater(p)) rides.choose(watercraft, flight)
+    if (earth.inWater(p)) rides.choose(trip.arrival, trip.flight)
     else tell('Harbour water could not load')
   }
   // A cottage can be selected before the first animation frame after travel.
@@ -221,6 +233,10 @@ function shadows(extent: number) {
     sun.shadow.normalBias = extent * 0.00085
   }
 }
+// Scratch vectors belong to this camera and never escape a frame.
+const check = new T.Vector2(),
+  sight = new T.Vector2(),
+  boom = new T.Vector3()
 function frameCamera(time: number, dt: number, snapCamera = false) {
   const plane = rides.mode === 'Plane'
   const { pace, boost } = rides.motion
@@ -286,20 +302,20 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
   }
   // Swing up over a wall if walking backwards would put it between the
   // camera and the player. Ease back down once the street opens up.
-  const check = new T.Vector2()
   const dx = Math.sin(yaw),
     dz = Math.cos(yaw)
   // Test from the actual character to the offset camera while they move off centre.
   const reach = distance * Math.cos(pitch)
-  const sight = new T.Vector2(focus.x + dx * reach - position.x, focus.z + dz * reach - position.z)
+  sight.set(focus.x + dx * reach - position.x, focus.z + dz * reach - position.z)
   const length = sight.length()
   sight.normalize()
   let tilt = -Infinity
   for (let d = 0.28; d < length + 0.3; d += 0.32) {
     check.set(position.x + sight.x * d, position.z + sight.y * d)
     if (plane || drop || airborne || rides.foot.rooftop) {
-      const roof = earth.roofAt(check) ?? earth.ground(check.x, check.y) ?? 0
-      if (roof > focus.y) tilt = Math.max(tilt, Math.min(1.36, Math.atan2(roof - focus.y + 1, d)))
+      const roof = earth.roofAt(check)
+      if (roof !== undefined && roof > focus.y)
+        tilt = Math.max(tilt, Math.min(1.36, Math.atan2(roof - focus.y + 1, d)))
       continue
     }
     const building = earth.obstacle(check)
@@ -311,21 +327,24 @@ function frameCamera(time: number, dt: number, snapCamera = false) {
     break
   }
   cameraTilt = Math.max(tilt, T.MathUtils.damp(cameraTilt, pitch, plane ? 5 : 12, dt))
-  const boom = new T.Vector3(dx * Math.cos(cameraTilt), Math.sin(cameraTilt), dz * Math.cos(cameraTilt))
+  boom.set(dx * Math.cos(cameraTilt), Math.sin(cameraTilt), dz * Math.cos(cameraTilt))
   camera.position.copy(focus).addScaledVector(boom, distance)
+  if (!rides.pilot && rides.mode !== 'Submarine')
+    follow.clearTerrain(earth, position, focus.y, camera.position, dt)
   camera.lookAt(focus)
   camera.rotateZ(-rides.bank * (plane ? 0.16 : 0.07) - transfer.roll)
   if (rides.pilot) rides.pilotView(camera)
   // A tree at the edge of the frame can now obscure the character.
   focus.set(position.x, focus.y, position.z)
   if (earth.clearSight?.(camera.position, focus, earth.hiddenTrees)) paint.syncTrees()
-  earth.horizon.setVisibility(position, 2.6 / mist.density)
   // Keep the shadow map centred on the streets below during a climb.
   const extent = plane ? Math.min(245, 45 + rides.altitude * 1.45) : 32
   shadows(extent)
   sun.target.position.copy(position)
   sun.target.position.y -= rides.altitude
-  glow.emissiveIntensity = daylight(position, time, extent)
+  glow.emissiveIntensity = daylight(position, extent, !rides.submerged)
+  earth.foliageDetail(rides.altitude)
+  earth.horizon.setVisibility(position, 2.6 / mist.density)
   navigate(earth, position, cameraYaw, rides, time)
 }
 
@@ -359,7 +378,7 @@ function frame(now: number) {
     mist.density = 0.00072
     shadows(72)
     sun.target.position.copy(editor.target)
-    glow.emissiveIntensity = daylight(editor.target, time, 72)
+    glow.emissiveIntensity = daylight(editor.target, 72, false)
     if (earth.clearSight?.(lens.position, editor.target, earth.hiddenTrees)) paint.syncTrees()
     renderer.render(scene, lens)
     return
@@ -373,7 +392,8 @@ function frame(now: number) {
     const p = doorstep(h)
     const target = studio.houseView(houseCam, h, earth.ground(p.x, p.y) ?? 0)
     sun.target.position.copy(target)
-    daylight(target, time, 32)
+    mist.density = 0.009
+    glow.emissiveIntensity = daylight(target, 32, false)
     earth.clearSight?.(houseCam.position, target, earth.hiddenTrees)
     player.body.visible = false
     renderer.render(scene, houseCam)
@@ -390,13 +410,15 @@ function frame(now: number) {
       follow.reset(position)
       lastMode = rides.mode
     }
+    if (!rides.submerged)
+      weather.step(delta, skyMode, position, position.y - rides.altitude, view.yaw, reduced.matches, earth)
     const looking = manualLook()
     if (walking) {
-      const distance = rides.walk(delta, follow.walk(movement(), view.yaw))
+      const distance = rides.walk(delta, follow.walk(movement(), view.yaw), weather.updraft)
       if (distance) studio.explore(distance)
       if (rides.foot.action === 'walk') nearbyDoor()
       else get('doorAction').hidden = true
-    } else rides.update(delta, time)
+    } else rides.update(delta, time, weather)
     if (!rides.transfer.dropping) {
       const steering = Math.abs(rides.motion.turn) > 0.1 && !rides.lookingFromTrain
       view.yaw = follow.update(delta, view.yaw, {
@@ -431,7 +453,7 @@ function frame(now: number) {
   frameCamera(time, delta)
   if (underwater !== rides.submerged) {
     underwater = rides.submerged
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (!reduced.matches)
       get('waterline').animate(
         [
           { opacity: 0.76, transform: 'translateY(' + (underwater ? 12 : -12) + '%)' },
@@ -457,4 +479,4 @@ function frame(now: number) {
 }
 renderer.setAnimationLoop(frame)
 const stored = read<{ place: Place; view: typeof view } | null>('location', null)
-export const ready = stored ? travel(stored.place, true, false, stored.view) : travel(home, true)
+export const ready = stored ? travel(stored.place, { arrival: 'Walk', view: stored.view }) : travel(home)

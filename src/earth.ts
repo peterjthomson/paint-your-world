@@ -251,6 +251,16 @@ export class Earth {
   hiddenTrees = new Set<string>()
   clearSight?: ReturnType<typeof landscape>['clearSight']
   private decor = new T.Group()
+  private fineFoliage: T.Object3D[] = []
+  private showDetails = true
+  // Keep the canopy volumes. Individual petals and blades are smaller
+  // than a pixel at cruise height. Use separate thresholds on descent.
+  foliageDetail(height: number) {
+    const visible = height <= (this.showDetails ? 94 : 78)
+    if (visible === this.showDetails) return
+    this.showDetails = visible
+    for (const item of this.fineFoliage) item.visible = visible
+  }
   private additions = new T.Group()
   private parkBases = new Map<Cell, number>()
   private originals: House[] = []
@@ -380,6 +390,8 @@ export class Earth {
     const { meshes, lights, clearSight } = landscape(this, at)
     this.clearSight = clearSight
     this.decor.add(lights, ...meshes)
+    this.fineFoliage = meshes.filter((mesh) => ['crown', 'blades', 'flower'].includes(mesh.name))
+    for (const item of this.fineFoliage) item.visible = this.showDetails
     this.refreshHome()
     this.group.updateMatrixWorld(true)
   }
@@ -607,12 +619,6 @@ export class Earth {
   blocked(p: T.Vector2) {
     return !!this.obstacle(p)
   }
-  spawn(saved: boolean) {
-    const p = this.project(this.place)
-    const { point, road, distance } = nearest(p, this.streets)
-    if (!saved && road && distance < 80 && !this.blocked(point)) return point
-    return this.landing(p)
-  }
   landing(p: T.Vector2) {
     if (!this.blocked(p)) return p
     for (let r = 1; r <= 100; r++)
@@ -764,6 +770,7 @@ export class Earth {
       if (o instanceof T.InstancedMesh) o.dispose()
       if (o instanceof T.Points) o.geometry.dispose()
     })
+    this.fineFoliage = []
     this.decor.clear()
     this.hiddenTrees.clear()
     this.clearSight = undefined

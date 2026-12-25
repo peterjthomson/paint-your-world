@@ -61,15 +61,17 @@ export class Wake {
         side: T.DoubleSide,
       }),
     )
-    mesh.rotation.x = -Math.PI / 2
-    return { mesh, age: 0, radius: 0 }
+    mesh.rotation.set(-Math.PI / 2, 0, 0, 'YXZ')
+    return { mesh, age: 0, radius: 0, boat: false }
   })
   private ripple = 0
-  private ringAt(p: T.Vector3, radius: number) {
+  private ringAt(p: T.Vector3, radius: number, waterline?: number, yaw = 0) {
     const ring = this.rings[this.ripple++ % this.rings.length]
     ring.radius = radius
     ring.age = 0
-    ring.mesh.position.copy(p).y += 0.115
+    ring.boat = waterline !== undefined
+    ring.mesh.position.copy(p).y = waterline === undefined ? p.y + 0.115 : waterline + 0.04
+    ring.mesh.rotation.y = yaw
     ring.mesh.visible = true
   }
   burst(p: T.Vector3, wet: boolean, strength = 1) {
@@ -111,20 +113,42 @@ export class Wake {
     this.emitted = 0
     this.drops.forEach((d) => (d.life = 0))
   }
-  update(player: T.Group, mode: Mode, motion: Motion, rolling: boolean, dt: number, swimming = false) {
+  update(
+    player: T.Group,
+    mode: Mode,
+    motion: Motion,
+    rolling: boolean,
+    dt: number,
+    {
+      swimming = false,
+      wings,
+      waterline,
+    }: {
+      swimming?: boolean
+      wings?: { side: number; tip: T.Object3D }[]
+      waterline?: number
+    },
+  ) {
     const moving = swimming && motion.speed > 0.1
     if (swimming && (this.rippleTime -= dt) <= 0) {
       this.ringAt(player.position, moving ? 1.46 : 1.1)
       this.rippleTime = moving ? 0.29 : 0.75
     }
+    if (waterline !== undefined && motion.pace < 0.12 && (this.rippleTime -= dt) <= 0) {
+      this.ringAt(player.position, 0.6, waterline, player.rotation.y)
+      this.rippleTime = 0.72
+    }
     for (const ring of this.rings) {
       if (!ring.mesh.visible) continue
       const t = Math.min(1, (ring.age += dt))
-      ring.mesh.material.opacity = 0.72 * (1 - t)
-      ring.mesh.scale.setScalar(0.28 + ring.radius * Math.sqrt(t))
+      ring.mesh.material.opacity = (ring.boat ? 0.45 : 0.72) * (1 - t)
+      const radius = (ring.boat ? 0.94 : 0.28) + ring.radius * Math.sqrt(t)
+      ring.mesh.scale.set(radius, ring.boat ? radius + 0.62 : radius, 1)
       ring.mesh.visible = t < 1
     }
     const sea = swimming || mode === 'Jet Ski' || mode === 'Boat' || mode === 'Hovercraft'
+    const stern = mode === 'Boat' ? -1.24 : -0.84
+    const beam = mode === 'Boat' ? 0.87 : 0.49
     const flying = mode === 'Plane'
     const sliding = motion.drift && Math.abs(motion.slip) > 0.17
     const active =
@@ -137,11 +161,14 @@ export class Wake {
       for (const item of path) item.age += dt
       while (path.length && path[path.length - 1].age >= lifetime) path.pop()
       if (active) {
-        const point = flying
-          ? new T.Vector3(side * 2.81, 0.84, -0.26)
-          : new T.Vector3(side * (mode === 'Boat' ? 0.83 : 0.49), 0.07, -0.84)
-        point.applyQuaternion(player.quaternion).add(player.position)
-        if (sea) point.y = player.position.y + 0.04
+        const tip = wings?.find((wing) => wing.side === side)?.tip
+        const point = new T.Vector3()
+        if (tip) tip.getWorldPosition(point)
+        else {
+          point.set(side * beam, 0, stern)
+          point.applyQuaternion(player.quaternion).add(player.position)
+          point.y = (waterline ?? player.position.y) + 0.04
+        }
         const width = new T.Vector3(side, 0, 0).applyQuaternion(player.quaternion)
         if (sea) width.y = 0
         path.unshift({ point, width, age: 0 })
@@ -176,7 +203,7 @@ export class Wake {
         const side = this.next % 2 ? 1 : -1
         const spark = motion.boost || motion.charge >= 1
         d.pos
-          .set(side * (sea ? 0.47 : mode === 'Car' ? 0.81 : 0.28), 0.2, swimming ? 0.1 : sea ? -0.84 : -0.94)
+          .set(side * (sea ? beam : mode === 'Car' ? 0.81 : 0.28), 0.2, swimming ? 0.1 : sea ? stern : -0.94)
           .applyQuaternion(player.quaternion)
           .add(player.position)
         const spread = (0.65 + Math.random()) * (sliding ? 4.5 : 2.5)

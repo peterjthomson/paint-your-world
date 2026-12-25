@@ -118,6 +118,31 @@ test('launch, dive with fish, steer, surface, dive again and change rides', asyn
   expect(errors).toEqual([])
 })
 
+test('the toy tug can change colour, paint its wake and return after switching rides', async ({
+  page,
+}, info) => {
+  const errors = await start(page)
+  await page.keyboard.press('8')
+  await expect(page.locator('#toggleRide')).toHaveText('Jet Ski')
+  await page.keyboard.press('6')
+  await expect(page.locator('#flow')).toHaveText('Colour wake off')
+  await page.getByTitle('Mint', { exact: true }).click()
+  await expect(page.locator('body')).not.toHaveAttribute('data-transfer')
+  await shot(page, info, 'tugboat')
+  await page.locator('#flow').click()
+  await page.keyboard.down('w')
+  await expect.poll(() => speed(page), { timeout: 10000 }).toBe(36)
+  await page.keyboard.up('w')
+  await expect.poll(async () => (await trail(page)).length).toBeGreaterThan(1)
+  expect((await trail(page)).every((mark) => mark.pattern === 12 && mark.color === '#2dcc88')).toBe(true)
+  await page.keyboard.press('8')
+  await expect(page.locator('#toggleRide')).toHaveText('Jet Ski')
+  await page.keyboard.press('6')
+  await expect(page.locator('#toggleRide')).toHaveText('Boat')
+  await expect(page.locator('body')).not.toHaveAttribute('data-transfer')
+  expect(errors).toEqual([])
+})
+
 test('all rides have touch targets, including the sub and both new land rides', async ({
   browser,
   baseURL,

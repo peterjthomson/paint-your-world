@@ -1,4 +1,5 @@
 import { MathUtils, Vector2, Vector3 } from 'three'
+import type { Earth } from './earth'
 
 const { clamp, smoothstep } = MathUtils
 const origin = new Vector2()
@@ -17,6 +18,7 @@ export class FollowCamera {
   private stick = new Vector2()
   private autoTurn = 0
   private anchor = new Vector3()
+  private lift = 0
   private moving = false
   private steering = false
   private elapsed = Infinity
@@ -26,6 +28,7 @@ export class FollowCamera {
     this.stick.set(0, 0)
     this.autoTurn = 0
     this.anchor.copy(position)
+    this.lift = 0
     this.elapsed = Infinity
     this.moving = this.steering = false
     this.blend = 1
@@ -79,5 +82,32 @@ export class FollowCamera {
     const scale = Math.min(1, (1 - this.blend) / Math.max(0.001, offset))
     this.anchor.set(position.x + dx * scale, position.y, position.z + dz * scale)
     return this.anchor.clone()
+  }
+
+  // Trace from the character, which can be off centre during the follow delay.
+  // Test the final lens position too, even when the hill crests before it.
+  clearTerrain(world: Pick<Earth, 'ground'>, player: Vector3, focusY: number, eye: Vector3, dt: number) {
+    const dx = eye.x - player.x
+    const dz = eye.z - player.z
+    const dy = eye.y - focusY
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.5))
+    // Leave room for the near plane while still allowing a low manual orbit.
+    const clearance = clamp((Math.min(focusY, eye.y) - player.y) * 0.75, 0.5, 1.2)
+    let required = 0
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps
+      const ground = world.ground(player.x + dx * t, player.z + dz * t)
+      if (ground === undefined) continue
+      // Raising the lens by one metre raises this point on the sightline by t metres.
+      required = Math.max(required, (ground + clearance - focusY) / t - dy)
+    }
+    // Clear rising ground immediately, then ease back to the chosen pitch.
+    this.lift = Math.max(required, MathUtils.damp(this.lift, 0, 9, dt))
+    if (this.lift < 0.001) return
+
+    // Stay on the cleared ray without zooming out as the camera swings up.
+    const rise = dy + this.lift
+    const scale = Math.min(1, Math.hypot(dx, dy, dz) / Math.hypot(dx, rise, dz))
+    eye.set(player.x + dx * scale, focusY + rise * scale, player.z + dz * scale)
   }
 }

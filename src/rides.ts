@@ -34,7 +34,9 @@ import { Transfer } from './transfer'
 import { Foot } from './foot'
 import { Motion } from './motion'
 import { cockpit } from './cockpit'
+import { tugboat } from './tugboat'
 import { Wake } from './wake'
+import type { Weather } from './weather'
 import type { Paint } from './paint'
 
 const modes = {
@@ -114,6 +116,7 @@ function model(mode: Mode) {
     return m
   }
   const axles: T.Group[] = []
+  const wings: { side: number; hinge: T.Group; tip: T.Object3D }[] = []
   function wheels(track: number, r: number, offset: number, tint = cream) {
     for (const z of [-offset, offset])
       for (const sign of track ? [-1, 1] : [1]) {
@@ -306,33 +309,35 @@ function model(mode: Mode) {
     }
     shape(ball, cream, 0, 0.61, -1.98, 0.253, 0.253, 0.246)
   }
-  if (mode === 'Boat') {
-    shape(ball, teal, 0, 0.24, 0, 2.16, 1.34, 3.6)
-    shape(ball, cream, 0, 0.51, 0, 2.12, 1, 3.52)
-    shape(ball, 'paint', 0, 0.61, 0, 2.08, 0.89, 3.45)
-    shape(ball, wood, 0, 0.84, 0, 1.73, 0.53, 2.65)
-    for (const s of [-1, 1]) shape(ball, gold, s * 0.86, 0.63, -0.79, 0.26, 0.29, 0.31)
-  }
+  const steam = mode === 'Boat' ? tugboat(group, paintwork) : undefined
   if (mode === 'Plane') {
     shape(ball, 'paint', 0, 0.93, 0, 1.25, 1.31, 3.66)
     shape(ball, dark, 0, 1.4, -0.1, 1.08, 0.41, 1.16)
-    shape(box, gold, 0, 0.82, 0.21, 5.68, 0.185, 1.15)
-    for (const s of [-1, 1]) {
-      shape(box, 'paint', s * 2.48, 0.83, 0.21, 0.55, 0.192, 1.165)
-      shape(box, cream, s * 2.07, 0.83, 0.21, 0.13, 0.194, 1.168)
-    }
     shape(box, gold, 0, 0.87, -1.44, 2.03, 0.14, 0.71)
     shape(box, 'paint', 0, 1.19, -1.58, 0.15, 0.86, 0.66).rotation.x = -0.31
     shape(box, cream, 0, 1.51, -1.69, 0.16, 0.08, 0.66).rotation.x = -0.31
     for (const s of [-1, 1]) {
-      shape(ball, 'paint', s * 2.81, 0.827, 0.21, 0.32, 0.191, 1.13)
-      shape(box, red, s * 1.81, 0.914, -0.16, 1.47, 0.011, 0.025)
-      shape(box, red, s * 1.08, 0.915, -0.21, 0.02, 0.012, 0.29)
+      // Hinge each wing inside the fuselage. Move the livery and the
+      // vapour source with it, leaving the landing gear fixed.
+      const hinge = new T.Group()
+      hinge.position.set(s * 0.4, 0.82, 0)
+      group.add(hinge)
+      hinge.attach(shape(box, gold, s * 1.62, 0.82, 0.21, 2.44, 0.185, 1.15))
+      hinge.attach(shape(box, 'paint', s * 2.48, 0.83, 0.21, 0.55, 0.192, 1.165))
+      hinge.attach(shape(box, cream, s * 2.07, 0.83, 0.21, 0.13, 0.194, 1.168))
+      hinge.attach(shape(ball, 'paint', s * 2.81, 0.827, 0.21, 0.32, 0.191, 1.13))
+      hinge.attach(shape(box, red, s * 1.81, 0.914, -0.16, 1.47, 0.011, 0.025))
+      hinge.attach(shape(box, red, s * 1.08, 0.915, -0.21, 0.02, 0.012, 0.29))
+      hinge.attach(shape(ball, cream, s * 1.39, 0.92, 0.28, 0.49, 0.018, 0.49))
+      hinge.attach(shape(ball, teal, s * 1.39, 0.932, 0.28, 0.34, 0.018, 0.34))
+      hinge.attach(shape(ball, cream, s * 1.39, 0.943, 0.28, 0.14, 0.018, 0.14))
+      const tip = new T.Object3D()
+      tip.position.set(s * 2.41, 0.02, -0.26)
+      hinge.add(tip)
+      wings.push({ side: s, hinge, tip })
+
       shape(box, 'paint', s * 0.84, 0.88, -1.44, 0.32, 0.15, 0.72)
       shape(box, cream, s * 0.68, 0.88, -1.44, 0.07, 0.16, 0.72)
-      shape(ball, cream, s * 1.39, 0.92, 0.28, 0.49, 0.018, 0.49)
-      shape(ball, teal, s * 1.39, 0.932, 0.28, 0.34, 0.018, 0.34)
-      shape(ball, cream, s * 1.39, 0.943, 0.28, 0.14, 0.018, 0.14)
       shape(wheel, dark, s * 0.67, 0.29, 0.39, 0.19, 0.53, 0.53)
       shape(wheel, gold, s * 0.67, 0.29, 0.39, 0.2, 0.22, 0.22)
       shape(box, dark, s * 0.53, 0.5, 0.39, 0.086, 0.63, 0.11).rotation.z = s * 0.54
@@ -377,7 +382,7 @@ function model(mode: Mode) {
       shape(ball, '#ffed86', s * 0.61, 1.16, -1.63, 0.28, 0.28, 0.14)
     }
   }
-  return { group, propeller, axles }
+  return { group, propeller, axles, wings, steam }
 }
 const wood = '#9c5831'
 
@@ -388,6 +393,7 @@ function tangent(segment: Street) {
   return segment.b.clone().sub(segment.a).normalize()
 }
 
+const cruiseHeight = 155
 export type Flight = { height: number; speed: number }
 
 export class Rides {
@@ -535,7 +541,7 @@ export class Rides {
         return
       }
       if (this.mode !== 'Plane') return
-      this.setHeight(this.cruising ? 12 : 155)
+      this.setHeight(this.cruising ? 12 : cruiseHeight)
       tell(this.cruising ? 'Flying high · E to climb, Q to descend' : 'Coming down for a paint run')
     }
     get('flow').onclick = () => {
@@ -546,11 +552,20 @@ export class Rides {
     }
     this.refresh()
   }
-  bind(earth: Earth) {
+  bind(earth: Earth, arrival: 'Walk' | 'Plane') {
     this.world = earth
-    this.mode = 'Walk'
+    // Arrive already mounted. Do not play a takeoff or carry the old
+    // vehicle's speed, steering, cockpit or parachute across the map.
+    this.mode = arrival
+    this.heading = view.yaw
     this.motion.stop()
-    this.choose('Walk')
+    this.choose(arrival)
+    if (arrival === 'Plane') {
+      this.setHeight(cruiseHeight)
+      const height = earth.obstacle(new T.Vector2(this.p.x, this.p.z))?.height ?? 0
+      this.altitude = Math.max(cruiseHeight, height + 6)
+      this.flightY = this.p.y = (earth.floor(this.p.x, this.p.z) ?? 0) + this.altitude
+    }
   }
   private refresh() {
     for (const [name, button] of this.buttons) button.setAttribute('aria-pressed', String(this.mode === name))
@@ -685,13 +700,13 @@ export class Rides {
         Scooter: 0.24,
         Car: 0.69,
         Train: 1.12,
-        Boat: 0.64,
+        Boat: 0.967,
         Plane: 1.04,
         'Jet Ski': 0.51,
       }[name],
       name === 'Hovercraft' || name === 'Submarine'
         ? 0.17
-        : name === 'Train'
+        : name === 'Train' || name === 'Boat'
           ? -0.65
           : name === 'Bike' || name === 'Jet Ski'
             ? -0.17
@@ -794,11 +809,11 @@ export class Rides {
     }
     this.refresh()
   }
-  walk(dt: number, input: T.Vector2) {
+  walk(dt: number, input: T.Vector2, updraft: number) {
     this.transfer.update(dt)
     const { foot, player, world, p, motion } = this
     const action = foot.action
-    const distance = foot.step(world, p, input, player.rotation.y, dt)
+    const distance = foot.step(world, p, input, player.rotation.y, dt, updraft)
     motion.speed = foot.speed
     if (input.lengthSq()) {
       const target = Math.atan2(input.x, input.y) - player.rotation.y
@@ -807,7 +822,7 @@ export class Rides {
     if (foot.splash && !this.transfer.water) this.wake.burst(p, true, foot.splash)
     else if (action !== foot.action && (foot.action === 'jump' || foot.action === 'flip' || foot.impact > 0))
       this.wake.burst(p, false, foot.action === 'flip' ? 0.96 : 0.66)
-    this.wake.update(player, 'Walk', motion, false, dt, foot.swimming)
+    this.wake.update(player, 'Walk', motion, false, dt, { swimming: foot.swimming })
     if (document.body.dataset.foot !== foot.action) {
       document.body.dataset.foot = foot.action
       get('rideName').textContent = foot.swimming ? 'Swim' : 'Walk'
@@ -911,7 +926,7 @@ export class Rides {
     this.ring.material.color.copy(tint)
     this.ring.scale.setScalar(1.3 + ((time * 4) % 3.6))
   }
-  update(dt: number, time: number) {
+  update(dt: number, time: number, weather: Weather) {
     const { mode, world, p, motion } = this
     const input = steering()
     if (this.transfer.dropping) {
@@ -957,16 +972,22 @@ export class Rides {
       quad = mode === 'Quad bike',
       hover = mode === 'Hovercraft'
     const previousSpeed = motion.speed
-    const yaw = motion.step(mode, dt, -input.y, input.x, boosting(), drifting())
+    const yaw = motion.step(mode, dt, -input.y, input.x, boosting(), drifting(), weather.sky.rain)
     if (!guided) this.heading += yaw
     if (guided || this.pilot) view.yaw += yaw
     const course = this.heading + motion.slip
     const distance = motion.speed * dt
     const step = new T.Vector2(-Math.sin(course), -Math.cos(course))
     const next = new T.Vector2(p.x, p.z)
+    // A stopped plane can hover over a pin. Wind catches the wings
+    // as airspeed builds or a vortex reaches the pilot.
+    const air = plane ? Math.max(weather.swirl, T.MathUtils.smoothstep(Math.abs(motion.speed), 0, 8)) : 0
     if (guided) next.copy(this.follow(distance))
-    else if (plane) next.addScaledVector(step, distance)
-    else {
+    else if (plane) {
+      next.addScaledVector(step, distance)
+      next.x += weather.windX * air * dt
+      next.y += weather.windZ * air * dt
+    } else {
       // Even at full boost on a slow device, test the whole path for walls.
       const steps = Math.ceil(Math.abs(distance) / 0.45)
       for (let i = 0; i < steps; i++) {
@@ -980,6 +1001,7 @@ export class Rides {
     if (moving) p.set(next.x, ground, next.y)
     else if (distance) motion.stop()
 
+    const vehicle = this.vehicles.get(mode)!
     const pace = Math.min(motion.pace, 1)
     if (plane) {
       const vertical = lift()
@@ -987,11 +1009,12 @@ export class Rides {
       const here = new T.Vector2(p.x, p.z)
       const floor = ground ?? world.floor(p.x, p.z) ?? this.flightY - this.altitude
       const height = world.obstacle(here)?.height ?? 0
-      let target = Math.max(this.aimHeight, height + 4)
+      let target = Math.max(this.aimHeight + air * weather.lift, height + 4)
       const reach = Math.max(20, this.velocity * 1.1)
       step.multiplyScalar(Math.sign(distance))
+      const ahead = new T.Vector2()
       for (let i = 2; i <= reach && moving; i += 2) {
-        const ahead = here.clone().addScaledVector(step, i)
+        ahead.copy(here).addScaledVector(step, i)
         const roof = world.obstacle(ahead)
         if (roof || (this.altitude < 60 && i % 6 === 0)) {
           const rise = (world.ground(ahead.x, ahead.y) ?? floor) - floor
@@ -1004,7 +1027,7 @@ export class Rides {
       const runway = this.transfer.launching && !height
       this.flightY = Math.max(floor + (runway ? 0.6 : Math.max(6, height + 3)), this.flightY + climb * dt)
       this.altitude = this.flightY - floor
-      this.bank = motion.turn * (0.26 + pace * 0.68)
+      this.bank = motion.turn * (0.26 + pace * 0.68) + air * weather.roll
       this.climb = T.MathUtils.damp(this.climb, -climb * 0.007, 4, dt)
       this.rollTime = Math.max(0, this.rollTime - dt)
       const progress = T.MathUtils.smootherstep(this.rollTime, 0, 1.2)
@@ -1013,7 +1036,9 @@ export class Rides {
       if (this.pilot) this.panel.update(this.velocity, this.altitude, this.player.rotation.z)
       // Lift into the roll, leaving the camera level with the horizon.
       p.y = this.flightY + Math.sin(time * 2) * 0.14 + 2.1 * Math.sin(progress * Math.PI)
-      this.vehicles.get(mode)!.propeller.rotation.z += dt * (23 + this.velocity * 0.9)
+      for (const { side, hinge } of vehicle.wings)
+        hinge.rotation.z = weather.wingRock + side * weather.wingFlex
+      vehicle.propeller.rotation.z += dt * (23 + this.velocity * 0.9)
     } else {
       const water = ski || mode === 'Boat' || hover
       const lean = quad
@@ -1048,7 +1073,7 @@ export class Rides {
           dt,
         )
         this.player.rotation.z += roll
-        for (const hub of this.vehicles.get(mode)!.axles) {
+        for (const hub of vehicle.axles) {
           // Counter-steer as the back steps out. Keep the tyres on the
           // road while the body leans on its suspension.
           hub.rotation.y = hub.position.z > 0 ? motion.slip * 0.73 - motion.turn * 0.41 : 0
@@ -1058,7 +1083,7 @@ export class Rides {
             radius - this.bank * hub.position.x + (this.player.rotation.x - pitch) * hub.position.z
         }
       }
-      if (hover || sub) this.vehicles.get(mode)!.propeller.rotation.z += dt * (6 + this.velocity * 1.9)
+      if (hover || sub) vehicle.propeller.rotation.z += dt * (6 + this.velocity * 1.9)
       if (sub) {
         const axis = lift()
         const was = this.targetDepth > 0
@@ -1079,11 +1104,14 @@ export class Rides {
         p.y = (world.ground(p.x, p.z) ?? 0) - this.depth + Math.sin(time * 2) * 0.075
       }
       if (water) {
-        this.player.rotation.x = -pace * 0.12 + Math.sin(time * 5) * 0.036
+        vehicle.steam?.(dt, pace)
+        const tug = mode === 'Boat'
+        this.player.rotation.x =
+          -pace * (tug ? 0.066 : 0.12) + Math.sin(time * 5) * (0.036 + weather.sky.wind * 0.042)
         p.y =
           (ground ?? world.floor(p.x, p.z) ?? 0) +
-          Math.sin(time * 4) * 0.052 +
-          pace * 0.085 +
+          Math.sin(time * 4) * (0.052 + weather.sky.wind * 0.14) +
+          (tug ? -0.102 : pace * 0.085) +
           (hover ? 0.175 : 0)
       }
     }
@@ -1096,7 +1124,10 @@ export class Rides {
     if (active && moving)
       this.paint.drive(mode, plane || guided ? this.heading : course, dt, !!input.y || motion.boost)
     else this.paint.stopTrail()
-    this.wake.update(this.player, mode, motion, this.rolling, dt)
+    this.wake.update(this.player, mode, motion, this.rolling, dt, {
+      wings: vehicle.wings,
+      waterline: mode === 'Boat' && world.inWater(next, true) ? ground : undefined,
+    })
     get('boost').classList.toggle('engaged', motion.boost)
     get('drift').classList.toggle('engaged', motion.drift)
     get('drift').classList.toggle('ready', motion.charge >= 1)

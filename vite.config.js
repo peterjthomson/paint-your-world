@@ -7,6 +7,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'atlas-cities', test: /cities\.tsv/ },
             { name: 'three-core', test: /three[\\/]build[\\/]three\.core\.js/ },
             { name: 'three-renderer', test: /three[\\/]build[\\/]three\.module\.js/ },
           ],

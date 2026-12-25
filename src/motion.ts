@@ -40,13 +40,14 @@ export class Motion {
 
   // Positive steering turns right. The body turns first and traction
   // gradually brings the travel direction back in line with the nose.
-  step(mode: Mode, dt: number, throttle: number, steer: number, boost: boolean, slide: boolean) {
+  step(mode: Mode, dt: number, throttle: number, steer: number, boost: boolean, slide: boolean, rain = 0) {
     const plane = mode === 'Plane',
       ski = mode === 'Jet Ski',
       hover = mode === 'Hovercraft',
       quad = mode === 'Quad bike',
       sub = mode === 'Submarine'
     const { top, thrust, drag } = tuning[mode]
+    const traction = mode === 'Car' || quad ? 1 - rain * 0.44 : 1
     const sliding = (ski || mode === 'Car' || hover || quad) && slide && this.speed > 4
     this.burst = Math.max(0, this.burst - dt)
     if (this.drift && !slide && this.charge >= 1 && throttle >= 0) this.burst = 0.95
@@ -54,16 +55,18 @@ export class Motion {
     this.charge = sliding ? Math.min(1, this.charge + Math.abs(this.slip) * 3.6 * dt) : 0
     if (throttle < 0) this.burst = 0
     this.boost = throttle >= 0 && !sliding && (boost || this.burst > 0)
+    // Give the plane twice the boost speed in the same run-up time.
+    const boostScale = plane ? 2 : 1
     const target = this.boost
-      ? top * (this.burst > 0 ? 1.85 : 1.6)
+      ? top * (this.burst > 0 ? 1.85 : 1.6 * boostScale)
       : throttle < 0
         ? throttle * (plane ? 19 : top * 0.58)
         : throttle * top
     const braking = target * this.speed < 0
     const rate = braking
-      ? thrust * 2.3
+      ? thrust * 2.3 * traction
       : this.boost
-        ? thrust * (this.burst > 0 ? 2.8 : 1.65)
+        ? thrust * (this.burst > 0 ? 2.8 : 1.65 * boostScale)
         : Math.abs(target) < Math.abs(this.speed)
           ? drag + Math.abs(this.speed) * 0.24
           : thrust * (1.25 - (0.5 * Math.abs(this.speed)) / top)
@@ -102,10 +105,10 @@ export class Motion {
                 ? 13
                 : 0
     // Integrate continuous steering and exponential slip recovery together.
-    const recovery = Math.exp(-grip * dt)
+    const recovery = Math.exp(-grip * traction * dt)
     this.slip =
       grip && dt > 0
-        ? clamp(this.slip * recovery - ((yaw / dt) * (1 - recovery)) / grip, -1.08, 1.08) *
+        ? clamp(this.slip * recovery - ((yaw / dt) * (1 - recovery)) / (grip * traction), -1.08, 1.08) *
           (sliding ? 1 : smoothstep(Math.abs(this.speed), 0, 3))
         : 0
     return yaw

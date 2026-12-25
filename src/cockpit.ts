@@ -81,7 +81,7 @@ export function cockpit() {
   const pivot = new T.Vector3(0, 1.515, 0.429).multiplyScalar(0.82).applyQuaternion(group.quaternion)
   group.position.set(0, 1.68, 0.305).sub(pivot)
   function update(speed: number, height: number, bank: number) {
-    faces[0].needle.rotation.z = -2.35 + 4.7 * Math.min(1, (speed * 3.6) / 200)
+    faces[0].needle.rotation.z = -2.35 + 4.7 * Math.min(1, (speed * 3.6) / 400)
     faces[1].face.rotation.order = 'YXZ'
     faces[1].face.rotation.z = bank
     faces[2].needle.rotation.z = -2.35 + 4.7 * Math.min(1, height / 350)

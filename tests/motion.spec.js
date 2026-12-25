@@ -5,6 +5,22 @@ const speed = async (page) => parseInt(await page.locator('#readout').innerText(
 const snap = (page, info, name) => page.screenshot({ path: info.outputPath(name + '.jpg'), quality: 91 })
 const marks = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('fox-v1:paint') || '[]'))
 
+test('plane boost reaches 102.4 m/s and returns to cruising speed on release', () => {
+  for (const fps of [20, 60, 120]) {
+    const motion = new Motion()
+    const fly = (seconds, boost) => {
+      for (let i = 0; i < fps * seconds; i++) motion.step('Plane', 1 / fps, 1, 0, boost, false)
+    }
+    fly(2, true)
+    expect(motion.speed).toBeCloseTo(102.4)
+    fly(4, false)
+    expect(motion.speed).toBeCloseTo(32)
+    const boat = new Motion()
+    for (let i = 0; i < fps * 2; i++) boat.step('Boat', 1 / fps, 1, 0, true, false)
+    expect(boat.speed).toBeCloseTo(16)
+  }
+})
+
 test('steering keeps momentum and turns a charged slide into a burst at different frame rates', () => {
   for (const fps of [20, 60, 120]) {
     for (const mode of ['Car', 'Jet Ski']) {
@@ -84,7 +100,7 @@ test('golden hour flight, boost, roll and blue hour', async ({ page }, info) => 
   await expect(page.locator('#readout')).toContainText('155 m', { timeout: 15000 })
   await page.keyboard.down('a')
   await page.keyboard.down('Shift')
-  await expect.poll(() => speed(page), { intervals: [50] }).toBeGreaterThan(167)
+  await expect.poll(() => speed(page), { intervals: [50], timeout: 10000 }).toBe(369)
   await page.keyboard.up('a')
   await snap(page, info, 'sunset')
   await page.keyboard.press('v')
@@ -141,6 +157,12 @@ test('a touch player can launch from the map, hold boost and coast with paint of
   await page.locator('#minimap').tap()
   await page.locator('#harbour').tap()
   await page.locator('#go').tap()
+  await expect(page.locator('#rideName')).toHaveText('Plane')
+  await expect(page.locator('#readout')).toContainText('155 m')
+  await page.locator('#toggleRide').tap()
+  await page.getByTitle('Jet Ski', { exact: true }).tap()
+  await expect(page.locator('body')).toHaveAttribute('data-transition', 'plunge')
+  await expect(page.locator('body')).not.toHaveAttribute('data-transfer', 'skydive', { timeout: 12000 })
   await expect(page.locator('#toggleRide')).toHaveText('Jet Ski')
   await expect(page.locator('#flow')).toHaveAttribute('aria-pressed', 'false')
   const box = await page.locator('#boost').boundingBox()

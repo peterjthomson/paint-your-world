@@ -1,4 +1,4 @@
-# Create & Explore by Fox V3.10
+# Create & Explore by Fox V3.11
 
 Choose an animal, dress up and make a little home on Buchanan Street in Devonport. Remodel the street, walk it with your pet or fly over the rooftops and out across Waitematā Harbour.
 
@@ -33,7 +33,7 @@ The films use in-engine footage with a directed camera, original instrumental mu
 
 Hold **D** or drag the stick right. Your animal walks across the screen while the camera waits a second, then the view swings gently behind them. Hold the same direction to keep travelling in a straight line. On a phone or at a sprint the camera can move sooner to keep your animal in frame. Drag anywhere on the scenery to take over the view.
 
-Tap the **rocket** to pick a ride. Vehicle paint starts off each time you load the game. Tap the trail button or press **Space** to turn it on. That choice carries over when you switch rides. Tap the **minimap** to travel and the **gear** for game sound, help and map credits.
+Tap the **rocket** to pick a ride. Vehicle paint starts off each time you load the game. Tap the trail button or press **Space** to turn it on. That choice carries over when you switch rides. Tap the **minimap** to travel and the **gear** for weather, game sound, help and map credits.
 
 ![The rocket menu above Buchanan Street](docs/transport-menu.jpg)
 
@@ -162,10 +162,37 @@ Press **L** or tap the sun to cycle through these views. Watch the light move ac
 | ------------------------------------------- | ------------------------------------------------- | ------------------------------------------------ |
 | ![Daylight over Auckland](docs/harbour.jpg) | ![Sunset reflected on the water](docs/sunset.jpg) | ![Twilight over the harbour](docs/blue-hour.jpg) |
 
+## Fly through the weather
+
+Open **Minimap → Harbour → Travel**. You arrive directly over the pin in a plane, usually 155 metres above the surface. The aircraft holds its position until you move. Hold **W** or push the stick forward to fly into the cloud ahead. Watch the coastline fade and the wings wobble. The wings settle as you leave the cloud. Ordinary clouds leave your course unchanged, while storms can still push you sideways or lift you. Climb with **E** to go over the clouds instead.
+
+**Settings → Weather** starts on **Changing**. The sky changes over roughly three minutes of outdoor play. Choose a favourite to keep that weather until you change it again. The weather is simulated locally and works with all three light settings.
+
+| Sun shower over Waitematā Harbour | Tornado off the coast |
+| --- | --- |
+| ![Light rays and a rainbow seen from the plane](docs/sun-shower.jpg) | ![A funnel in the rain beside the plane](docs/tornado.jpg) |
+
+| Sky | Try this |
+| --- | --- |
+| Clear | Practise a roll in calm air. |
+| Clouds | Weave through sunbeams and fly through a cloud bank to feel turbulence. |
+| Sun shower | Look for the rainbow above the horizon as the sun shines through the rain. |
+| Rain | Brake early on the quad bike or drift the car on wet streets. Watch the waves from a boat. |
+| Whirlwind | On foot, run towards the spinning leaves and jump in the rising air. |
+| Tornado | Fly around the funnel, then cross its edge to catch the updraft. Steer against the sideways pull. |
+
+Switch to **Walk** to parachute or **Jet Ski** to splash down over the harbour. The device’s reduced motion setting softens gusts and lift. Home design, building and underwater exploration have sheltered views.
+
+## Take the toy tug out
+
+From Devonport, press **8** to reach the harbour, then **6** for the little tugboat. Drag around the boat to see your animal at the wheel. Hold **W** and watch the steam puffs quicken as a wake opens behind you. Pick a colour for the hull and roof, then press **Space** to paint the wake.
+
+![A fox at the wheel of the toy tugboat](docs/toy-tug.jpg)
+
 ## Try a drift
 
 - Press **4** for the car. Hold **W** to accelerate, release to coast and use **S** to brake and reverse. Hold **Shift** or the **Boost** button to accelerate beyond cruising speed in any vehicle.
-- Press **8** in the starter village or choose **Minimap → Harbour → Travel** for the jet ski. It leans into turns, slides further than the car and leaves a twin wake. Press **Space** to add twin jets of paint to the foam and spray.
+- Press **8** in the starter village for the jet ski, or choose it after flying to the harbour. It leans into turns, slides further than the car and leaves a twin wake. Press **Space** to add twin jets of paint to the foam and spray.
 - In either ride, build speed and hold **X** or **Drift** while steering. When the button turns gold, let go of Drift to get a short burst. On a phone, steer with the left stick and hold the ride buttons with your right thumb.
 
 ![Sliding across Waitematā Harbour with a charged drift](docs/jet-ski.jpg)
@@ -173,7 +200,7 @@ Press **L** or tap the sun to cycle through these views. Watch the light move ac
 ## Try the flight
 
 1. Choose **Plane** or press **7**. Start at rooftop height.
-2. Tap **Fly high** or press **C** to climb to a target of 155 metres above the ground. Hold **W** to fly forward, **A** or **D** to bank. Release to glide to a stop. Hold **Shift** for a faster pass.
+2. Tap **Fly high** or press **C** to climb to a target of 155 metres above the ground. Hold **W** to fly forward, **A** or **D** to bank. Release to glide to a stop. Hold **Shift** or **Boost** to accelerate from a 115 km/h cruise to 369 km/h.
 3. Hold **E** to climb or **Q** to descend. The height readout shows ground clearance. Automatic spray pauses while cruising. Press **V** or tap the camera for a pilot’s view with working instruments. Press **R** or tap **Roll** to roll in the direction of the turn.
 4. Tap **Paint run** or press **C** again. The plane comes down to about 12 metres, rising over obstacles. Pick a colour, press **Space** to turn the spray on and fly forward. Press **Space** again to stop painting.
 5. Press **1** to land on foot. If a building is underneath, your animal looks for a nearby open spot.
@@ -189,18 +216,18 @@ npm ci
 npm run dev
 ```
 
-Open the local address shown by Vite. No API key, database or account is needed. The Devonport starter area, its harbour view and the globe ship with the game. Place-name search, the street map and exploring beyond the bundled tiles need an internet connection.
+Open the local address shown by Vite. No API key, database or account is needed. The Devonport starter area, its harbour view and the globe ship with the game. The map includes a local town and city index. Online address search, street map tiles and terrain beyond the bundled area need an internet connection.
 
 ## Play
 
 - Walk with **WASD** or the arrows. Hold **Shift** to run. On a touch screen, drag the stick. Tap **Jump** or press **Space** once to jump and again in the air to leap.
 - Drag the scene to look around and scroll to zoom. The compass and north-up minimap follow the camera. Moving in a steerable vehicle gently brings the camera back behind you.
-- Tap the minimap or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. You can also search by name or enter a latitude and longitude separated by a comma. Tap the star to save your current spot or selection, and **Travel** to visit a selection.
+- Tap the minimap or press **M**. Drag the globe, tap to open a region and choose a spot on the street map. Start typing for local suggestions, submit a name or street for online matches, or enter latitude and longitude separated by a comma. Tap a result or use the arrow keys and **Enter** to select it. The field clears for another search, and the selected place appears beside **Travel**. Star it to save it. **Travel** starts you above the pin in high flight, including saved stops, the harbour and railway station. Choose **Walk** to land.
 - Try **Village shops** for the shopfronts or **Takarunga** for Mount Victoria. Use **Devonport** to return to Buchanan Street.
 - Keys **1–8** select Walk, Bike, Scooter, Car, Train, Boat, Plane and Jet Ski in that order. **9** selects Quad bike, **0** selects Hovercraft and **U** selects Submarine.
 - While riding, choose a trail colour. Open the splat menu for plane patterns, trail sizes and **Clean a whole object**. Outside the plane and submarine, **E** selects the eraser. **Escape** returns to trails and **Z** undoes the last change.
 - Tap the rocket on the right to open transport. Use **W/S** to go forward or reverse, **A/D** to steer. On a guided train, **A/D** turn the camera. **Space** or the trail button toggles automatic painting.
-- For real tracks, try **Minimap → Wellington train → Travel**. Press **W** to leave the station. Use **Minimap → Devonport → Travel** to get back.
+- For real tracks, try **Minimap → Wellington station → Travel**. Choose **Train** (5) to descend onto the tracks. Press **W** to leave the station. Use **Minimap → Devonport → Travel** to get back.
 
 | Ride            | Paint effect                                                               |
 | --------------- | -------------------------------------------------------------------------- |
@@ -217,7 +244,7 @@ Open the local address shown by Vite. No API key, database or account is needed.
 
 ## What is saved
 
-The game keeps your animal, outfit, adopted pets, their names, your walking companion, cottage colours, party flags, furniture, placements, lamp setting, Starbucks, walking progress, location, camera, light setting, starred places, recent stops and vehicle paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot outside. V3 reads earlier saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
+The game keeps your animal, outfit, adopted pets, their names, your walking companion, cottage colours, party flags, furniture, placements, lamp setting, Starbucks, walking progress, location, camera, light and weather settings, starred places, recent stops and vehicle paint in this browser's local storage. Use the same browser profile and site address to return. It resumes on foot outside. V3 reads earlier saves and estimates the height adjustment for older splashes on the steeper terrain. Some old marks may shift if a surface changed. Clearing site data deletes your work. Long paint runs are grouped for undo in the current session. After a reload you can undo individual nearby marks. Very long painting sessions can reach the browser storage limit. A warning appears if a save fails.
 
 The game never asks for your device location. Place queries go to the search provider only when submitted. The map and terrain services receive tile requests for the places you view. Avoid entering private addresses into public search services.
 
@@ -231,6 +258,8 @@ Flight uses assisted steering and terrain clearance. You can hover, reverse and 
 
 ## Development
 
+See the [Three.js architecture review](docs/threejs-review.md) for measured rendering costs, test routes and priorities for the next pass.
+
 ```sh
 npm run build
 npm run preview
@@ -238,7 +267,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, garden and playground layouts, trampoline jumps, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, saved stops, touch controls, all the rides, rooftop landings, swimming, the dive from plane to reef, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
+To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL=chrome npm test`. The tests build the production bundle, serve it on port 4178 and exercise building changes, garden and playground layouts, trampoline jumps, return trips, touch editing, adoption, switching pets, the wardrobe, portrait lighting, saved looks, home colours, visitor restrictions, furniture, purchases, walking rewards, vehicle paint, globe navigation, offline suggestions, stale search responses, high-altitude arrivals, cloud crossings, wet traction, updrafts, saved stops, touch controls, all the rides, rooftop landings, swimming, the dive from plane to reef, altitude changes, crossing a tile boundary, both flight cameras, drifting, boosting, coasting, light settings and reloading. They use bundled 3D data and intercept street map and search requests. Playwright puts gameplay screenshots under `test-results/`.
 
 ### Implementation choices
 
@@ -254,11 +283,12 @@ To use an installed Chrome instead of Playwright's Chromium, run `CHROME_CHANNEL
 - `src/horizon.ts` extends the detailed terrain with two lower-resolution layers. Zoom 14 adds building silhouettes, roads and trees. Zoom 12 carries the broader coastline and relief. A parent tile only hides an area after its replacement loads. The minimap reuses these same drawings. `src/tiles.ts` shares vector and elevation requests between layers.
 - `src/paint.ts` records geographic coordinates, surface normals, feature or generated owner IDs, colours and pattern parameters independently of the source data. [DecalGeometry](https://threejs.org/docs/pages/DecalGeometry.html) clips projections to surfaces. A canvas texture atlas and one combined mesh keep the draw count independent of the splash count. A large source map edit may change where a stored splash appears.
 - `src/motion.ts` integrates speed, steering and sideways slip. `src/wake.ts` renders temporary spray, sparks and wing trails independently of saved paint.
-- `src/sky.ts` uses a shared noise texture for cloud layers, moving water and reflected light. The three light settings are artistic presets.
+- `src/weather.ts` models sky changes, moving cloud banks, turbulence and vortices. `src/weatherView.ts` draws five reusable batches. `src/sky.ts` shares a noise texture across the sky, cloud edges and water reflections.
+- `src/search.ts` combines local suggestions with submitted address searches. Run `node scripts/cities.mjs` to regenerate the map-only index from [Natural Earth populated places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/), version 5.1.2.
 - `src/wildlife.ts` handles nearby encounters and companion movement. `src/critters.ts` and `src/flocks.ts` draw animals, birds and butterflies using instanced geometry. `src/pets.ts` stores pet names and the active companion separately from the cottage save.
 - `src/life.ts` describes the wardrobe, wallet, catalogue and floor space. `src/studio.ts` connects the side controls and the game world. `src/room.ts` builds the cutaway interior on first use. All previews share the game’s WebGL renderer.
 - `src/avatar.ts` animates the player. `src/face.ts` and `src/sculpt.ts` shape the head, eyes, whiskers and fur for each species. `src/outfits.ts` builds the clothing and poses the limbs. The wardrobe uses a separate camera and lighting in `src/portrait.ts`. Only the close-up robe pose activates the animated light in `src/wisp.ts`.
-- `src/cockpit.ts` and `src/rides.ts` build and animate the vehicles. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
+- `src/cockpit.ts` and `src/rides.ts` build and animate the vehicles. `src/tugboat.ts` batches the fittings, recolourable shell and steam separately. The models and UI illustrations are original. [Lucide](https://lucide.dev/license) supplies interface icons and [Nunito](https://fontsource.org/fonts/nunito) is bundled locally.
 - [D3 Geo](https://github.com/d3/d3-geo) projects the interactive globe using [world-atlas](https://github.com/topojson/world-atlas) land from Natural Earth and [TopoJSON](https://github.com/topojson/topojson-client).
 - [Leaflet](https://leafletjs.com/) renders the travel map. [Photon](https://github.com/komoot/photon#demo-server) handles occasional, submitted searches. For wider use, set `VITE_PHOTON_URL` to your own compatible search endpoint and `VITE_MAP_TILES` to a suitable XYZ tile template. Update the visible credits for any replacement providers. Follow the [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/).
 

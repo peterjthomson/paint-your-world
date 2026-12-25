@@ -138,6 +138,10 @@
       <button id="sound" role="switch" aria-label="Game sound" aria-checked="false">
         <i data-icon="muted"></i> Game sound <span id="soundState">Off</span>
       </button>
+      <label for="weather" class="forecast"
+        ><i data-icon="drift"></i>Weather
+        <select id="weather" aria-label="Weather"></select>
+      </label>
       <button id="help" aria-haspopup="dialog">
         <i data-icon="book"></i> How to play <i data-icon="next"></i>
       </button>
@@ -203,7 +207,11 @@
         trails start off. Press Space or tap the trail button to start painting. Pick a colour below and undo
         with Z.
       </p>
-      <p>On the globe, drag to rotate and tap to open the street map. Star a place to save it here.</p>
+      <p>
+        On the globe, drag to rotate and tap to open the street map. In either view, type a town or address
+        and tap a suggestion. You can also search for latitude and longitude separated by a comma. Star a
+        place to save it. Travel brings you in high above your pin. Choose Walk to parachute down.
+      </p>
       <p>
         Fly with E to climb and Q to descend. Press C or tap the flight button to switch between cruising and
         low paint runs. Press V or tap the camera for the pilot’s view. Tap Roll or press R for a spin.
@@ -218,7 +226,15 @@
         In the submarine, hold Q to dive and E to rise. Press C or tap Surface or Dive to switch depths. Pick
         a colour for your bubbles.
       </p>
-      <p>Choose Harbour on the map for a jet ski ride. Tap the sun or press L to change the light.</p>
+      <p>
+        In <b>Settings</b>, leave Weather on Changing or pick a sky. Fly through a cloud to feel the bumps,
+        ride the rising air around a funnel or look for a rainbow in a sun shower. Allow extra braking room in
+        the rain.
+      </p>
+      <p>
+        Fly to Harbour on the map, then choose Jet Ski for a splashdown. Tap the sun or press L to change the
+        light.
+      </p>
       <p>
         Walk 25 metres outside to earn 10 star coins called Starbucks. Spend them in the <b>Shop</b>. Your
         things are saved in this browser.
@@ -235,38 +251,47 @@
         <button id="globeTab"><i data-icon="globe"></i>Globe</button>
         <button id="mapTab"><i data-icon="map"></i>Street map</button>
       </div>
-      <form id="search">
-        <input
-          id="search-place"
-          type="search"
-          aria-label="Find a place"
-          placeholder="Find a town, street or country"
-          required
-          maxlength="130"
-        />
-        <button class="primary" aria-label="Search"><i data-icon="search"></i></button>
-      </form>
-      <div id="results" role="status"></div>
+      <div id="placeSearch">
+        <form id="search">
+          <input
+            id="search-place"
+            type="search"
+            aria-label="Find a place"
+            aria-controls="results"
+            spellcheck="false"
+            placeholder="Place or address"
+            title="Search by town, address or latitude and longitude"
+            enterkeyhint="search"
+            autocomplete="off"
+            required
+            maxlength="130"
+          />
+          <button class="primary" aria-label="Search"><i data-icon="search"></i></button>
+        </form>
+        <div id="results" role="status"></div>
+      </div>
       <div id="world">
         <canvas id="globe" aria-label="Drag to spin the Earth and tap to pick a place"></canvas>
         <span>Drag to spin · Tap to explore</span>
       </div>
       <div id="map" hidden></div>
+      <div id="destination">
+        <button id="bookmark" aria-label="Save place" title="Save place"><i data-icon="star"></i></button>
+        <span>Pick a place on the map</span
+        ><button class="primary" id="go" title="Arrive by plane at cruising height" disabled>
+          Travel <i data-icon="go"></i>
+        </button>
+      </div>
       <div id="saved">
         <button id="home"><i data-icon="home"></i> Devonport</button
         ><button id="village"><i data-icon="store"></i> Village shops</button>
         <button id="harbour"><i data-icon="sea"></i> Harbour</button>
         <button id="summit"><i data-icon="mountain"></i> Takarunga</button>
-        <button id="railTrip"><i data-icon="train"></i> Wellington train</button
+        <button id="railTrip"><i data-icon="train"></i> Wellington station</button
         ><button id="here"><i data-icon="here"></i> Find me</button>
       </div>
       <div id="favourites"></div>
       <div id="places"></div>
-      <div id="destination">
-        <button id="bookmark" aria-label="Save place" title="Save place"><i data-icon="star"></i></button>
-        <span>Pick a place on the map</span
-        ><button class="primary" id="go" disabled>Travel <i data-icon="go"></i></button>
-      </div>
     </dialog>
     <dialog id="cinema" aria-labelledby="cinemaTitle">
       <div id="screen">

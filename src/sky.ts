@@ -1,6 +1,8 @@
 import { alpine } from './alpine'
 import * as T from 'three'
 import { createElement, Sun, Sunset, MoonStar } from 'lucide'
+import type { Weather } from './weather'
+import { weatherView } from './weatherView'
 import { dice } from './art'
 import { get, tell } from './controls'
 import { read, save } from './storage'
@@ -97,6 +99,10 @@ const looks = [
 ]
 const uniforms = {
   field: { value: turbulence() },
+  cover: { value: 0 },
+  storm: { value: 0 },
+  rainbow: { value: 0 },
+  inside: { value: 0 },
   skyTime: { value: 0 },
   solar: { value: new T.Vector3() },
   zenith: { value: new T.Color() },
@@ -110,7 +116,7 @@ const uniforms = {
 
 const skyFunctions = `
 uniform sampler2D field;
-uniform float skyTime, moon;
+uniform float skyTime, moon, cover, storm, rainbow, inside;
 uniform vec3 solar, zenith, haze, cloud, shade, sea, sunshine;
 
 vec3 atmosphere(vec3 ray) {
@@ -131,16 +137,27 @@ vec3 clouds(vec3 ray, vec3 sky) {
   float billow = mass*0.73+details*0.27;
   float curl = texture2D(field,uv*9.4 + details*.11).r - .5;
   billow += curl * .068;
-  float cover = smoothstep(0.48,0.54,billow)*smoothstep(0.015,0.12,ray.y);
+  float overcast = smoothstep(.51,.57,billow+storm*.13+cover*.055)*
+      smoothstep(.015,.12,ray.y)*min(1.,.18+cover*1.6);
   float shadow = texture2D(field,uv + solar.xz*0.032).r;
   float light = clamp(0.88 + (mass-shadow)*2.1 - (billow-0.5)*2.9 + curl*.37,0.,1.);
   vec3 colour = mix(shade,cloud,light) + .12*sunshine*(1.-smoothstep(.50,.545,billow));
   colour += 0.27*sunshine*pow(max(dot(ray,solar),0.),4.);
-  return mix(sky,colour,cover);
+  return mix(sky,colour,overcast);
 }
 `
 
-export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.HemisphereLight, mist: T.FogExp2) {
+export function sky(
+  scene: T.Scene,
+  sun: T.DirectionalLight,
+  ambient: T.HemisphereLight,
+  mist: T.FogExp2,
+  weather: Weather,
+) {
+  const effects = weatherView(scene, weather, uniforms)
+  const grey = new T.Color('#8398b2')
+  const slate = new T.Color('#394866')
+  const silver = new T.Color('#dfedf6')
   const dome = new T.Mesh(
     new T.SphereGeometry(6900, 48, 36),
     new T.ShaderMaterial({
@@ -165,10 +182,22 @@ export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.Hemisphe
         float disc=1.-smoothstep(0.031,0.034,angle);
         float glow=exp(-angle*12.)*0.84 + exp(-angle*4.)*0.26;
         sky += sunshine*glow*(1.-moon*0.73);
-        sky = mix(sky,vec3(1.,1.,0.91),disc);
+        sky = mix(sky,vec3(1.,1.,0.91),disc*(1.-storm));
         vec2 stars = floor(ray.xz/(ray.y+1.15)*510.);
         float star = fract(sin(dot(stars,vec2(13.3,97.5)))*26871.32);
         sky += step(.998,star)*moon*smoothstep(.15,.5,ray.y)*0.55;
+        if (rainbow>.001) {
+          // A world-anchored bow with violet on the inner edge, a faint
+          // second arc and a brighter sky inside the primary.
+          float r = acos(clamp(dot(ray,normalize(vec3(-.22,-.32,-1.))),-1.,1.));
+          float t = (r-.485)*19.;
+          vec3 band = .52+.48*cos(6.28*(vec3(0.,.34,.67)+.74*(t-1.)));
+          float mask = smoothstep(-.06,.11,t)*(1.-smoothstep(.89,1.06,t));
+          float bow = rainbow*smoothstep(-.02,.12,ray.y);
+          sky = mix(sky,band*1.36+.12,mask*bow*.5);
+          sky += bow*(.075*(1.-smoothstep(.49,.55,r)) + .1*exp(-pow(abs(r-.61)*54.,2.)));
+        }
+        sky = mix(sky,haze,inside);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }
@@ -190,15 +219,10 @@ export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.Hemisphe
   function change() {
     const look = looks[index]
     sun.color.set(look.light)
-    sun.intensity = look.power
-    bounce.intensity = 0.23 * look.fill * (index === 2 ? 0.33 : 1)
     ambient.color.set(look.ambient)
     ambient.groundColor.set(look.bounce)
-    ambient.intensity = look.fill
-    mist.color.set(look.haze)
-    for (const key of ['zenith', 'haze', 'cloud', 'shade', 'sea'] as const) uniforms[key].value.set(look[key])
+    uniforms.sea.value.set(look.sea)
     uniforms.solar.value.fromArray(look.direction).normalize()
-    uniforms.sunshine.value.set(look.light)
     uniforms.moon.value = index === 2 ? 1 : 0
     light.replaceChildren(createElement(look.icon))
     light.title = look.name + ' · Change light (L)'
@@ -210,11 +234,33 @@ export function sky(scene: T.Scene, sun: T.DirectionalLight, ambient: T.Hemisphe
     save('light', looks[index].name)
     tell(looks[index].name, 1250)
   }
-  return (position: T.Vector3, time: number, extent: number) => {
-    uniforms.skyTime.value = time
+  return (position: T.Vector3, extent: number, outside = true) => {
+    const look = looks[index]
+    const { shadow, cover, rainbow } = weather.sky
+    const storm = outside ? shadow : 0
+    const inside = outside ? Math.min(1, weather.cloud * 1.65) : 0
+    uniforms.skyTime.value = weather.time
+    uniforms.cover.value = outside ? cover : 0.5
+    uniforms.storm.value = storm
+    uniforms.rainbow.value = outside ? rainbow : 0
+    uniforms.inside.value = inside
+    sun.intensity = look.power * (1 - storm * 0.78) * (1 - inside * 0.6)
+    bounce.intensity = 0.23 * look.fill * (index === 2 ? 0.33 : 1) * (1 - storm * 0.46)
+    ambient.intensity = look.fill * (1 + storm * 0.08)
+    mist.color
+      .set(look.haze)
+      .lerp(grey, storm * 0.88)
+      .lerp(silver, inside * 0.89)
+    if (outside) mist.density += storm * 0.00059 + inside * 0.024
+    uniforms.haze.value.copy(mist.color)
+    uniforms.zenith.value.set(look.zenith).lerp(slate, storm * 0.94)
+    uniforms.shade.value.set(look.shade).lerp(slate, storm * 0.84)
+    uniforms.cloud.value.set(look.cloud).lerp(grey, storm * 0.86)
+    uniforms.sunshine.value.set(look.light).multiplyScalar(1 - storm * 0.89)
+    effects(position, outside)
     dome.position.copy(position)
     sun.position.copy(sun.target.position).addScaledVector(uniforms.solar.value, extent * 2.2)
-    return looks[index].glow
+    return Math.max(look.glow, storm * 0.58)
   }
 }
 
@@ -253,7 +299,7 @@ export function withWater(material: T.MeshLambertMaterial) {
                           texture2D(field,p*.0016-drift*.02).r)-0.5;
         ripples *= 1.-0.95*smoothstep(40.,340.,dist);
         chop *= 1.-0.75*smoothstep(180.,1800.,dist);
-        vec2 tilt = ripples*0.64 + chop*0.39 + swell*.24;
+        vec2 tilt = (ripples*0.64 + chop*0.39 + swell*.24)*(1.+storm*.72);
         vec3 normalSea=normalize(vec3(tilt.x,1.,tilt.y));
         vec3 reflected=reflect(ray,normalSea);
         vec3 sky = clouds(reflected,atmosphere(reflected));
@@ -265,7 +311,8 @@ export function withWater(material: T.MeshLambertMaterial) {
         vec3 water = mix(deep,sky,0.19+0.39*sheen);
         water += sunshine*(pow(spec,150.)*0.46 + pow(spec,980.)*1.65);
         float sparkle= smoothstep(.17,.21,tilt.x+tilt.y);
-        water += vec3(0.46,0.65,0.73)*sparkle;
+        water += vec3(0.46,0.65,0.73)*sparkle*(1.-storm*.72);
+        water *= 1.-storm*.32;
         outgoingLight = mix(outgoingLight,water,ocean);
       } else {
         vec2 land = surfacePoint.xz;
